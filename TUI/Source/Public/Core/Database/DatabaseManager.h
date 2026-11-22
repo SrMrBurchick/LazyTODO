@@ -14,7 +14,7 @@ public:
 	/** API */
 	void Initialize();
 	void Deinitialize();
-	IDatabase* CreateNewConnection(EDatabaseType Type, const char* Path);
+	IDatabase* CreateNewConnection(EDatabaseType Type, DatabaseConnectionParams Params);
 	void CloseConnection(EDatabaseType Type);
 	const IDatabase* GetConnection(EDatabaseType Type) const;
 	/** ~API */

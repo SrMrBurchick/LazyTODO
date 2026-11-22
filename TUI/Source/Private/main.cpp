@@ -1,6 +1,7 @@
 #include "cpptui.hpp"
 #include "Core/Database/DatabaseManager.h"
 #include "Core/System/Logger.h"
+#include "App/Config.h"
 
 using namespace cpptui;
 
@@ -22,11 +23,27 @@ int main() {
     
     // app.run(root);
 
+	// DatabaseManager Manager;
+	// if (IDatabase* Database = Manager.CreateNewConnection(EDatabaseType::SQLite, "/home/srmrburchick/Projects/LazyTODO/LazyTODO.db")) {
+	// 	Database->GetProjects();
+	// }
+
 	DatabaseManager Manager;
-	if (IDatabase* Database = Manager.CreateNewConnection(EDatabaseType::SQLite, "/home/srmrburchick/Projects/LazyTODO/LazyTODO.db")) {
-		Database->GetProjects();
+	Config::Init();
+
+	if (!Config::IsInitialized()) {
+		Config::AddNewConnection(EDatabaseType::SQLite, {"/home/srmrburchick/Projects/LazyTODO/LazyTODO.db"});
+		Config::Save();
+	} else {
+		auto Connections = Config::GetConfiguredDatabases();
+		for (auto Connection : Connections) {
+			if (IDatabase* Database = Manager.CreateNewConnection(Connection.first, Connection.second)) {
+				Database->GetProjects();
+			}
+		}
 	}
 
+	Config::Close();
 	Logger::Close();
     return 0;
 }

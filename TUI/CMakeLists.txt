@@ -61,8 +61,8 @@ target_link_libraries(${PROJECT_NAME} PRIVATE cpptui::cpptui SQLite::SQLite3 nlo
 
 
 # Defines
-set(DEFAULT_DATABASE "LazyTODO.db")
-set(DEFAULT_CONFIG "LazyTODO.conf.json")
+add_compile_definitions(DEFAULT_DATABASE="LazyTODO.db")
+add_compile_definitions(DEFAULT_CONFIG="LazyTODO.conf.json")
 
 include(cmake/SQL.cmake)
 target_embed_sql(LazyTODO)

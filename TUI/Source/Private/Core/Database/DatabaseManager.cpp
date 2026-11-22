@@ -24,14 +24,11 @@ void DatabaseManager::Deinitialize()
 	Connections.clear();
 }
 
-IDatabase* DatabaseManager::CreateNewConnection(EDatabaseType Type, const char* Path)
+IDatabase* DatabaseManager::CreateNewConnection(EDatabaseType Type, DatabaseConnectionParams Params)
 {
-	if (FILE* File = fopen(Path, "r")) {
+	if (FILE* File = fopen(Params.Path.c_str(), "r")) {
 		fclose(File);
 		IDatabase* Database = nullptr;
-		DatabaseConnectionParams Params = {
-			.Path = Path
-		};
 		switch(Type) {
 		case EDatabaseType::SQLite:
 			Database = new SQLiteDatabase();
@@ -44,7 +41,6 @@ IDatabase* DatabaseManager::CreateNewConnection(EDatabaseType Type, const char* 
 			LOG_WARNING("Failed to create database!");
 			return nullptr;
 		}
-
 
 		if (!Database->Connect(Params)) {
 			LOG_WARNING("Failed to connect database!");
@@ -60,7 +56,7 @@ IDatabase* DatabaseManager::CreateNewConnection(EDatabaseType Type, const char* 
 		}
 		
 	} else {
-		LOG_WARNING("File %s, not found!", Path);
+		LOG_WARNING("File %s, not found!", Params.Path.c_str());
 	}
 
 	return nullptr;
