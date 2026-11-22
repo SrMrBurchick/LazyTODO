@@ -1,0 +1,68 @@
+cmake_minimum_required(VERSION 3.20)
+
+project("LazyTODO")
+
+include_directories(./Sources/Public/)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
+
+# Libraries
+include(FetchContent)
+FetchContent_Declare(
+    cpptui
+    GIT_REPOSITORY https://github.com/jonoton/cpp-tui.git
+    GIT_TAG        v1.17.0
+)
+FetchContent_MakeAvailable(cpptui)
+
+FetchContent_Declare(
+    nlohmann_json
+    GIT_REPOSITORY https://github.com/nlohmann/json.git
+    GIT_TAG        v3.12.0
+)
+FetchContent_MakeAvailable(nlohmann_json)
+
+
+# Automatically discover all .cpp files
+file(GLOB_RECURSE CPP_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Private/*.cpp"
+)
+
+# Create executable
+add_executable(${PROJECT_NAME} ${CPP_SOURCES})
+
+# Public headers
+target_include_directories(${PROJECT_NAME} PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source/Public"
+)
+
+file(GLOB_RECURSE PROJECT_HEADERS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/Sources/Public/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Sources/Public/*.inl"
+)
+
+FetchContent_Declare(
+    sqlite
+    URL https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip
+)
+
+FetchContent_MakeAvailable(sqlite)
+
+add_library(sqlite3 STATIC
+    ${sqlite_SOURCE_DIR}/sqlite3.c
+)
+
+target_include_directories(sqlite3
+    PUBLIC
+        ${sqlite_SOURCE_DIR}
+)
+add_library(SQLite::SQLite3 ALIAS sqlite3)
+target_link_libraries(${PROJECT_NAME} PRIVATE cpptui::cpptui SQLite::SQLite3 nlohmann_json::nlohmann_json)
+
+
+# Defines
+set(DEFAULT_DATABASE "LazyTODO.db")
+set(DEFAULT_CONFIG "LazyTODO.conf.json")
+
+include(cmake/SQL.cmake)
+target_embed_sql(LazyTODO)
