@@ -2,10 +2,13 @@
 #include "Core/Database/DatabaseManager.h"
 #include "Core/System/Logger.h"
 #include "App/Config.h"
+#include "App/Interfaces/ApplicationInterface.h"
+#include "App/Interfaces/CLIApplication.h"
+#include "App/Interfaces/TUIApplication.h"
 
 using namespace cpptui;
 
-int main() {
+int main(int argc, char* argv[]) {
 	// TUI EXAMPLE
     // // Optional: Set Theme
     // Theme::set_theme(Theme::Dark());
@@ -31,6 +34,16 @@ int main() {
 	DatabaseManager Manager;
 	Config::Init();
 
+	LOG_INFO("CLI Arguments: %d", argc);
+
+	IApplication* App = nullptr;
+
+	if (argc > 1) {
+		
+	} else {
+		
+	}
+
 	if (!Config::IsInitialized()) {
 		Config::AddNewConnection(EDatabaseType::SQLite, {"/home/srmrburchick/Projects/LazyTODO/LazyTODO.db"});
 		Config::Save();
@@ -38,7 +51,10 @@ int main() {
 		auto Connections = Config::GetConfiguredDatabases();
 		for (auto Connection : Connections) {
 			if (IDatabase* Database = Manager.CreateNewConnection(Connection.first, Connection.second)) {
-				Database->GetProjects();
+				auto Projects = Database->GetProjects();
+				for (const auto& Project : Projects) {
+					Project.PrintInfo();
+				}
 			}
 		}
 	}

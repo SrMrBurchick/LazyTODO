@@ -1,18 +1,15 @@
 #pragma once
-#include <string>
 #include <vector>
+#include "App/Base/Entity.h"
 #include "App/Base/SubTask.h"
 
-class Task {
+class Task : public Entity {
 public:
 	Task();
-	~Task();
+	virtual ~Task();
 
-private:
-	int Id = -1;
+	virtual void PrintInfo() const override;
+public:
 	int ProjectId = -1;
-	std::string Name;
-	std::string Description;
-
 	std::vector<SubTask> SubTasks;
 };

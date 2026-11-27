@@ -1,14 +1,12 @@
 #pragma once
-#include <string>
+#include "App/Base/Entity.h"
 
-class SubTask {
+class SubTask : public Entity {
 public:
 	SubTask();
-	~SubTask();
+	virtual ~SubTask();
 
-private:
-	int Id = -1;
+	virtual void PrintInfo() const override;
+public:
 	int ParentTaskId = -1;
-	std::string Name;
-	std::string Description;
 };
