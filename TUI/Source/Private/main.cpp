@@ -2,9 +2,7 @@
 #include "Core/Database/DatabaseManager.h"
 #include "Core/System/Logger.h"
 #include "App/Config.h"
-#include "App/Interfaces/ApplicationInterface.h"
-#include "App/Interfaces/CLIApplication.h"
-#include "App/Interfaces/TUIApplication.h"
+#include "App/Application.h"
 
 using namespace cpptui;
 
@@ -31,35 +29,32 @@ int main(int argc, char* argv[]) {
 	// 	Database->GetProjects();
 	// }
 
-	DatabaseManager Manager;
-	Config::Init();
+	Application app;
+	app.Initialize();
+	app.Run(argc, argv);
+	// DatabaseManager Manager;
 
-	LOG_INFO("CLI Arguments: %d", argc);
+	// LOG_INFO("CLI Arguments: %d", argc);
 
-	IApplication* App = nullptr;
-
-	if (argc > 1) {
+	// if (argc > 1) {
 		
-	} else {
+	// } else {
 		
-	}
+	// }
 
-	if (!Config::IsInitialized()) {
-		Config::AddNewConnection(EDatabaseType::SQLite, {"/home/srmrburchick/Projects/LazyTODO/LazyTODO.db"});
-		Config::Save();
-	} else {
-		auto Connections = Config::GetConfiguredDatabases();
-		for (auto Connection : Connections) {
-			if (IDatabase* Database = Manager.CreateNewConnection(Connection.first, Connection.second)) {
-				auto Projects = Database->GetProjects();
-				for (const auto& Project : Projects) {
-					Project.PrintInfo();
-				}
-			}
-		}
-	}
-
-	Config::Close();
-	Logger::Close();
+	// if (!Config::IsInitialized()) {
+	// 	Config::AddNewConnection(EDatabaseType::SQLite, {"/home/srmrburchick/Projects/LazyTODO/LazyTODO.db"});
+	// 	Config::Save();
+	// } else {
+	// 	auto Connections = Config::GetConfiguredDatabases();
+	// 	for (auto Connection : Connections) {
+	// 		if (IDatabase* Database = Manager.CreateNewConnection(Connection.first, Connection.second)) {
+	// 			auto Projects = Database->GetProjects();
+	// 			for (const auto& Project : Projects) {
+	// 				Project.PrintInfo();
+	// 			}
+	// 		}
+	// 	}
+	// }
     return 0;
 }

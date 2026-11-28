@@ -18,10 +18,13 @@ public:
 	virtual void Disconnect() = 0;
 
 	/** App */
-	virtual std::vector<Project> GetProjects() = 0;
-	virtual std::vector<Task> GetTasks(int ProjectId) = 0;
-	virtual std::vector<SubTask> GetSubTasks(int ParentTaskId) = 0;
-	virtual std::vector<Task> GetStandaloneTasks() = 0;
+	virtual Project GetProject(int Id) const = 0;
+	virtual std::vector<Project> GetProjects() const = 0;
+	virtual std::vector<Task> GetTasks(int ProjectId) const = 0;
+	virtual Task GetTask(int Id, int ProjectId = -1) const = 0;
+	virtual std::vector<SubTask> GetSubTasks(int ParentTaskId) const = 0;
+	virtual SubTask GetSubTask(int Id, int ParentTaskId) const = 0;
+	virtual std::vector<Task> GetStandaloneTasks() const = 0;
 
 	virtual bool Update(const Entity& InEntity) = 0;
 	virtual bool Add(const Entity& InEntity) = 0;

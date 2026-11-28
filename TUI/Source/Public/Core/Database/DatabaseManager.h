@@ -17,6 +17,7 @@ public:
 	IDatabase* CreateNewConnection(EDatabaseType Type, DatabaseConnectionParams Params);
 	void CloseConnection(EDatabaseType Type);
 	const IDatabase* GetConnection(EDatabaseType Type) const;
+	const IDatabase* GetLastConnection() const;
 	/** ~API */
 
 private:

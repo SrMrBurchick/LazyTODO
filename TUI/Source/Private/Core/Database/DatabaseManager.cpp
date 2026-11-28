@@ -76,3 +76,17 @@ const IDatabase* DatabaseManager::GetConnection(EDatabaseType Type) const
 
 	return nullptr;
 }
+
+const IDatabase* DatabaseManager::GetLastConnection() const
+{
+	if (Connections.empty()) {
+		return nullptr;
+	}
+
+	if (Connections.size() > 1) {
+		//TODO: should return last active connection
+		return nullptr;
+	}
+
+	return Connections.begin()->second;
+}

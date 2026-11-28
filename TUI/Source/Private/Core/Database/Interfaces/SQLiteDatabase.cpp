@@ -137,18 +137,14 @@ int SQLiteDatabase::ParseTasks(void* Context, int ColumnCount, char** Values, ch
 
     Task Item{};
 
-	LOG_INFO("ParseTask: ");
     for (int i = 0; i < ColumnCount; ++i)
 	{
 		const std::string_view Column = ColumnNames[i];
 		const char* Value = Values[i];
 
-		LOG_INFO("ParseTask: %s %s", Column.data(), Value);
 		if (!Value) {
 			continue;
 		}
-
-
 	}
 
 	Tasks->push_back(std::move(Item));
@@ -156,7 +152,22 @@ int SQLiteDatabase::ParseTasks(void* Context, int ColumnCount, char** Values, ch
 	return 0;
 }
 
-std::vector<Project> SQLiteDatabase::GetProjects()
+Project SQLiteDatabase::GetProject(int Id) const
+{
+	return {};
+}
+
+Task SQLiteDatabase::GetTask(int Id, int ProjectId) const
+{
+	return {};
+}
+
+SubTask SQLiteDatabase::GetSubTask(int Id, int ParentTaskId) const
+{
+	return {};
+}
+
+std::vector<Project> SQLiteDatabase::GetProjects() const
 {
 	std::vector<Project> Projects;
     char* ErrorMessage = nullptr;
@@ -174,7 +185,7 @@ std::vector<Project> SQLiteDatabase::GetProjects()
 	return Projects;
 }
 
-std::vector<Task> SQLiteDatabase::GetStandaloneTasks()
+std::vector<Task> SQLiteDatabase::GetStandaloneTasks() const
 {
 	std::vector<Task> Tasks;
     char* ErrorMessage = nullptr;
@@ -193,7 +204,7 @@ std::vector<Task> SQLiteDatabase::GetStandaloneTasks()
 	return Tasks;
 }
 
-std::vector<Task> SQLiteDatabase::GetTasks(int ProjectId)
+std::vector<Task> SQLiteDatabase::GetTasks(int ProjectId) const
 {
 	std::vector<Task> Tasks;
     char* ErrorMessage = nullptr;
@@ -230,7 +241,7 @@ std::vector<Task> SQLiteDatabase::GetTasks(int ProjectId)
 	return Tasks;
 }
 
-std::vector<SubTask> SQLiteDatabase::GetSubTasks(int ParentTaskId)
+std::vector<SubTask> SQLiteDatabase::GetSubTasks(int ParentTaskId) const
 {
 	std::vector<SubTask> SubTasks;
     char* ErrorMessage = nullptr;

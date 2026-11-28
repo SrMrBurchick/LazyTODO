@@ -9,10 +9,13 @@ public:
 	virtual bool Connect(const DatabaseConnectionParams& Params) override;
 	virtual void Disconnect() override;
 
-	virtual std::vector<Project> GetProjects() override;
-	virtual std::vector<Task> GetStandaloneTasks() override;
-	virtual std::vector<Task> GetTasks(int ProjectId) override;
-	virtual std::vector<SubTask> GetSubTasks(int ParentTaskId) override;
+	virtual std::vector<Project> GetProjects() const override;
+	virtual std::vector<Task> GetStandaloneTasks() const override;
+	virtual std::vector<Task> GetTasks(int ProjectId) const override;
+	virtual std::vector<SubTask> GetSubTasks(int ParentTaskId) const override;
+	virtual Project GetProject(int Id) const override;
+	virtual Task GetTask(int Id, int ProjectId) const override;
+	virtual SubTask GetSubTask(int Id, int ParentTaskId) const override;
 
 	virtual bool Update(const Entity& InEntity) override;
 	virtual bool Add(const Entity& InEntity) override;

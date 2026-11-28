@@ -1,10 +1,12 @@
 #pragma once
 #include <string>
+#include <cstring>
 
 enum class EEntityType {
 	Project = 0,
 	Task,
-	SubTask
+	SubTask,
+	Unknown
 };
 
 enum class EEntityState {
@@ -12,7 +14,6 @@ enum class EEntityState {
 	InProgress,
 	Completed
 };
-
 
 class Entity {
 public:
@@ -24,6 +25,26 @@ public:
 	virtual void PrintInfo() const {}
 
 	const EEntityType GetType() const { return Type; }
+	static inline EEntityType EntityTypeFromString(const char* String)
+	{
+		if (!String) {
+			return EEntityType::Unknown;
+		}
+
+		if (strcmp(String, "project") == 0) {
+			return EEntityType::Project;
+		}
+
+		if (strcmp(String, "task") == 0) {
+			return EEntityType::Task;
+		}
+
+		if (strcmp(String, "subtask") == 0) {
+			return EEntityType::SubTask;
+		}
+
+		return EEntityType::Unknown;
+	}
 
 public:
 	int Id = -1;
