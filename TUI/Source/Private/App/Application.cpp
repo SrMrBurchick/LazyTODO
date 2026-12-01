@@ -52,8 +52,10 @@ void Application::Run(int argc, char* argv[])
 	ApplicationContext Context = {
 		.DBManager = Manager
 	};
+
 	switch(Params.Mode) {
 	case EAppMode::TUI:
+		Logger::SetLogType(ELogType::File, "LazyTODO.log");
 		UserInterface = std::make_unique<TUIUserInterface>(Context);
 		break;
 	case EAppMode::CLI:

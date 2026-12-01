@@ -8,12 +8,11 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 
 # Libraries
 include(FetchContent)
-FetchContent_Declare(
-    cpptui
-    GIT_REPOSITORY https://github.com/jonoton/cpp-tui.git
-    GIT_TAG        v1.17.0
+FetchContent_Declare(ftxui
+  GIT_REPOSITORY https://github.com/ArthurSonzogni/ftxui
+  GIT_TAG v7.0.3
 )
-FetchContent_MakeAvailable(cpptui)
+FetchContent_MakeAvailable(ftxui)
 
 FetchContent_Declare(
     nlohmann_json
@@ -57,7 +56,7 @@ target_include_directories(sqlite3
         ${sqlite_SOURCE_DIR}
 )
 add_library(SQLite::SQLite3 ALIAS sqlite3)
-target_link_libraries(${PROJECT_NAME} PRIVATE cpptui::cpptui SQLite::SQLite3 nlohmann_json::nlohmann_json)
+target_link_libraries(${PROJECT_NAME} PRIVATE ftxui::ftxui SQLite::SQLite3 nlohmann_json::nlohmann_json)
 
 
 # Defines
