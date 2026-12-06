@@ -6,6 +6,8 @@
 
 class CWorkspace {
 public:	
+	using FOnBeginDestroyDelegate = std::function<void()>;
+public:
 	CWorkspace();
 	~CWorkspace();
 
@@ -17,6 +19,9 @@ public:
 	TResult<void> LoadProjects(const std::vector<CProject>& Projects);
 	TResult<void> LoadTasks(const std::vector<CTask>& Tasks);
 	TResult<void> LoadSubTasks(const std::vector<CSubTask>& SubTasks);
+public:
+	FOnBeginDestroyDelegate OnBeginDestroy;
+
 protected:
 	TResult<std::shared_ptr<CTask>> FindTask(int Id);
 	TResult<std::shared_ptr<CProject>> FindProject(int Id);

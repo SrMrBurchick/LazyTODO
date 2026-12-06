@@ -10,6 +10,99 @@ CApplication::~CApplication()
 	
 }
 
+TResult<void> CApplication::AddProject(CProject& Project)
+{
+	auto ActiveConnection = ConnectionsManager.GetActiveConnection();
+	if (!ActiveConnection) {
+		return TError(SError{
+			.Code = EErrorCode::ConnectionFailed,
+			.Message = "Connection is not initialized"
+		});
+	}
+
+	if (!ActiveConnection.value()->Add(Project)) {
+		return TError(SError {
+			.Code = EErrorCode::InvalidData,
+			.Message = "Failed to create project"
+		});
+	}
+
+	auto Result = ActiveConnection.value()->Add(Project);
+	if (!Result) {
+		return TError(SError {
+			.Code = EErrorCode::InvalidData,
+			.Message = Result.error().Message
+		});
+	}
+
+	Project.Id = Result.value();
+
+	return Workspace.AddProject(Project);
+}
+
+TResult<void> CApplication::AddTask(CTask& Task)
+{
+	auto ActiveConnection = ConnectionsManager.GetActiveConnection();
+	if (!ActiveConnection) {
+		return TError(SError{
+			.Code = EErrorCode::ConnectionFailed,
+			.Message = "Connection is not initialized"
+		});
+	}
+
+	auto Result = ActiveConnection.value()->Add(Task);
+	if (!Result) {
+		return TError(SError {
+			.Code = EErrorCode::InvalidData,
+			.Message = Result.error().Message
+		});
+	}
+
+	Task.Id = Result.value();
+
+	return Workspace.AddTask(Task);
+}
+
+TResult<void> CApplication::AddSubTask(CSubTask& SubTask)
+{
+	auto ActiveConnection = ConnectionsManager.GetActiveConnection();
+	if (!ActiveConnection) {
+		return TError(SError{
+			.Code = EErrorCode::ConnectionFailed,
+			.Message = "Connection is not initialized"
+		});
+	}
+
+	auto Result = ActiveConnection.value()->Add(SubTask);
+	if (!Result) {
+		return TError(SError {
+			.Code = EErrorCode::InvalidData,
+			.Message = Result.error().Message
+		});
+	}
+
+	SubTask.Id = Result.value();
+
+	return Workspace.AddSubTask(SubTask);
+}
+
+TResult<void> CApplication::Delete(SEntityRef& Ref)
+{
+	auto ActiveConnection = ConnectionsManager.GetActiveConnection();
+	if (!ActiveConnection) {
+		return TError(SError{
+			.Code = EErrorCode::ConnectionFailed,
+			.Message = "Connection is not initialized"
+		});
+	}
+
+	auto Result = ActiveConnection.value()->Delete(Ref);
+	if (!Result) {
+		return Result;
+	}
+
+	return Workspace.Delete(Ref);
+}
 
 TResult<void> CApplication::Initialize()
 {

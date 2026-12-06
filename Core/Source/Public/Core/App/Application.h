@@ -12,6 +12,10 @@ public:
 	virtual ~CApplication();
 
 	TResult<void> Initialize();
+    TResult<void> AddProject(CProject& Project);
+    TResult<void> AddTask(CTask& Task);
+    TResult<void> AddSubTask(CSubTask& SubTask);
+	TResult<void> Delete(SEntityRef& Ref);
 
 protected:
 	virtual TResult<void> InitializePlatform() = 0;

@@ -37,10 +37,10 @@ TResult<void> CConfig::Load()
 
 TResult<CConfig::TConnectionsRef> CConfig::GetConfiguredConnections() const
 {
-	if (Connections.empty()) {
+	if (!Serrializer) {
 		return TError(SError{
 			.Code = EErrorCode::ConfigError,
-			.Message = "Connections is not configured"
+			.Message = "Serrializer is not configured"
 		});
 	}
 

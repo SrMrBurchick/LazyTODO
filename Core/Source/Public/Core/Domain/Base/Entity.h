@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <cstring>
+#include <functional>
 
 enum class EEntityType {
 	Project = 0,
@@ -22,12 +23,17 @@ struct SEntityRef {
 
 class CEntity {
 public:
+	using FOnBeginDestroyDelegate = std::function<void()>;
+public:
 	explicit CEntity(EEntityType InType)
 	: Type{InType}
 	{}
 
-	virtual ~CEntity() = default;
-	virtual void PrintInfo() const {}
+	virtual ~CEntity() {
+		if (OnBeginDestroy) {
+			OnBeginDestroy();
+		}
+	}
 
 	const EEntityType GetType() const { return Type; }
 	static inline EEntityType EntityTypeFromString(const char* String)
@@ -51,6 +57,33 @@ public:
 		return EEntityType::Unknown;
 	}
 
+	void SetName(const std::string& NewName)
+	{
+		bIsDirty |= Name != NewName;
+		Name = NewName;
+	}
+
+	void SetDescription(const std::string& NewDescription)
+	{
+		bIsDirty |= Description != NewDescription;
+		Description = NewDescription;
+	}
+
+	void SetState(const EEntityState& NewState)
+	{
+		bIsDirty |= State != NewState;
+		State = NewState;
+	}
+
+	inline bool IsDirty() const { return bIsDirty; }
+	void ResetDirty()
+	{
+		bIsDirty = false;
+	}
+
+public:
+	FOnBeginDestroyDelegate OnBeginDestroy;
+
 public:
 	int Id = -1;
 	std::string Name;
@@ -59,5 +92,6 @@ public:
 
 private:
 	EEntityType Type;
+	bool bIsDirty = false;
 
 };

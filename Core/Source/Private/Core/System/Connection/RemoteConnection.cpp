@@ -22,9 +22,9 @@ TResult<void> CRemoteConnection::Disconnect()
 	return {};
 }
 
-TResult<void> CRemoteConnection::Add(const CEntity& Entity)
+TResult<int> CRemoteConnection::Add(const CEntity& Entity)
 {
-	return {};
+	return { -1 };
 }
 
 TResult<void> CRemoteConnection::Update(const CEntity& Entity)

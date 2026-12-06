@@ -6,8 +6,12 @@ CWorkspaceViewModel::~CWorkspaceViewModel()
 	
 }
 
-void CWorkspaceViewModel::BindToSource(std::weak_ptr<CWorkspace>& Source)
+void CWorkspaceViewModel::BindToSource(CWorkspace* Source)
 {
+	if (Workspace) {
+		UnbindFromSource();
+	}
+
 	Workspace = Source;
 }
 

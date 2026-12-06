@@ -9,7 +9,7 @@ public:
 
 	virtual TResult<void> Connect() override;
 	virtual TResult<void> Disconnect() override;
-	virtual TResult<void> Add(const CEntity& Entity) override;
+	virtual TResult<int> Add(const CEntity& Entity) override;
 	virtual TResult<void> Update(const CEntity& Entity) override;
 	virtual TResult<void> Delete(const SEntityRef& EntityRef) override;
 	virtual TResult<void> LoadWorkspace(CWorkspace& Workspace) override;

@@ -23,9 +23,17 @@ TResult<void> CLocalConnection::Disconnect()
 	return {};
 }
 
-TResult<void> CLocalConnection::Add(const CEntity& Entity)
+TResult<int> CLocalConnection::Add(const CEntity& Entity)
 {
-	return {};
+	auto DatabaseInst = Database.lock();
+	if (!DatabaseInst) {
+		return TError(SError{
+			.Code = EErrorCode::DatabaseError,
+			.Message = "Database is not connected"
+		});
+	}
+
+	return DatabaseInst->Add(Entity);
 }
 
 TResult<void> CLocalConnection::Update(const CEntity& Entity)

@@ -1,18 +1,27 @@
 #include "Core/UI/ViewModel/Domain/EntityViewModel.h"
+#include <format>
 
 CEntityViewModel::~CEntityViewModel()
 {
 	UnbindFromSource();
 }
 
-void CEntityViewModel::BindToSource(std::weak_ptr<CEntity>& InSource)
+void CEntityViewModel::BindToSource(std::weak_ptr<CEntity> InSource)
 {
+	if (Source.lock()) {
+		UnbindFromSource();
+	}
+
     Source = InSource;
+	auto SourcePtr = Source.lock();
+	SourcePtr->OnBeginDestroy = [this]() {
+		UnbindFromSource();
+	};
 
     Title.BindCallbacks(
         [this](const std::string& Title) {
             if (auto SourcePtr = Source.lock()) {
-                SourcePtr->Name = Title;
+                SourcePtr->SetName(Title);
             }
         },
         [this]() -> std::string {
@@ -27,7 +36,7 @@ void CEntityViewModel::BindToSource(std::weak_ptr<CEntity>& InSource)
 	Description.BindCallbacks(
         [this](const std::string& Description) {
             if (auto SourcePtr = Source.lock()) {
-                SourcePtr->Description = Description;
+                SourcePtr->SetDescription(Description);
             }
         },
         [this]() -> std::string {
@@ -39,10 +48,10 @@ void CEntityViewModel::BindToSource(std::weak_ptr<CEntity>& InSource)
         }
     );
 
-	State.BindCallbacks(
+ 	State.BindCallbacks(
         [this](const EEntityState& State) {
             if (auto SourcePtr = Source.lock()) {
-                SourcePtr->State = State;
+                SourcePtr->SetState(State);
             }
         },
         [this]() -> EEntityState {
@@ -59,7 +68,15 @@ void CEntityViewModel::BindToSource(std::weak_ptr<CEntity>& InSource)
 
 void CEntityViewModel::UnbindFromSource()
 {
+	auto SourcePtr = Source.lock();
+	SourcePtr->OnBeginDestroy = {};
 	Title.Unbind();
 	Description.Unbind();
 	State.Unbind();
+}
+
+
+std::string CEntityViewModel::GetInfo() const
+{
+	return std::format("{} : {}", Title.GetData(), Description.GetData());
 }

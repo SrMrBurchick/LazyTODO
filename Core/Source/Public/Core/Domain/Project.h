@@ -6,10 +6,19 @@
 
 class CProject : public CEntity {
 public:
+	using FOnTaskAddedDelegate = std::function<void(std::weak_ptr<CTask>)>;
+	using FOnTaskRemovedDelegate = std::function<void(std::weak_ptr<CTask>)>;
+public:
+
 	CProject();
 	virtual ~CProject();
 
-	virtual void PrintInfo() const override;
+	TResult<void> AddTask(const CTask& Task);
+	TResult<void> DeleteTask(const SEntityRef& Ref);
+
+public:
+	FOnTaskAddedDelegate OnTaskAdded;
+	FOnTaskRemovedDelegate OnTaskRemoved;
 
 public:
 	std::vector<std::shared_ptr<CTask>> Tasks;

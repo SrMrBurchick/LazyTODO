@@ -11,8 +11,9 @@ public:
 	virtual bool HasSource() const override { return CEntityViewModel::HasSource(); }
 
 public:
-	virtual void BindToSource(std::weak_ptr<CEntity>& Source) override;
+	virtual void BindToSource(std::weak_ptr<CEntity> Source) override;
 	virtual void UnbindFromSource() override;
+	virtual std::string GetInfo() const override;
 
 private:
 };

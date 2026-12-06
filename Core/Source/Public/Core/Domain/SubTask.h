@@ -6,7 +6,6 @@ public:
 	CSubTask();
 	virtual ~CSubTask();
 
-	virtual void PrintInfo() const override;
 public:
 	int ParentTaskId = -1;
 };

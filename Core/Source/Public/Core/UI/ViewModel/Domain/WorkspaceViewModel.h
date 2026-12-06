@@ -8,12 +8,12 @@
 class CWorkspaceViewModel : public IViewModel {
 public:
 	virtual ~CWorkspaceViewModel();
-	virtual bool HasSource() const override { return !Workspace.expired(); }
+	virtual bool HasSource() const override { return Workspace != nullptr; }
 
 public:
-	void BindToSource(std::weak_ptr<CWorkspace>& Source);
+	void BindToSource(CWorkspace* Source);
 	virtual void UnbindFromSource() override;
 
 private:
-	std::weak_ptr<CWorkspace> Workspace;
+	CWorkspace* Workspace = nullptr;
 };

@@ -9,7 +9,9 @@ CWorkspace::CWorkspace()
 
 CWorkspace::~CWorkspace()
 {
-	
+	if (OnBeginDestroy) {
+		OnBeginDestroy();
+	}
 }
 
 

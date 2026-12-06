@@ -11,8 +11,9 @@ public:
 	virtual bool HasSource() const override { return !Source.expired(); }
 
 public:
-	virtual void BindToSource(std::weak_ptr<CEntity>& Source);
+	virtual void BindToSource(std::weak_ptr<CEntity> Source);
 	virtual void UnbindFromSource() override;
+	virtual std::string GetInfo() const;
 
 public:
 	TViewModelProperty<std::string> Title;

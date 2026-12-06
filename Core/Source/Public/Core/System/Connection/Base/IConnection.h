@@ -13,7 +13,7 @@ public:
 
 	virtual TResult<void> Connect() = 0;
 	virtual TResult<void> Disconnect() = 0;
-	virtual TResult<void> Add(const CEntity& Entity) = 0;
+	virtual TResult<int> Add(const CEntity& Entity) = 0;
 	virtual TResult<void> Update(const CEntity& Entity) = 0;
 	virtual TResult<void> Delete(const SEntityRef& EntityRef) = 0;
 	virtual TResult<void> LoadWorkspace(CWorkspace& Workspace) = 0;
