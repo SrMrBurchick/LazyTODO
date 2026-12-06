@@ -1,9 +1,10 @@
 #include "Core/System/Connection/LocalConnection.h"
 #include <format>
 #include "Core/Domain/Workpace.h"
+#include "Core/System/Database/DatabaseManager.h"
 
-CLocalConnection::CLocalConnection(const SConnection& Connection)
-	: IConnection(Connection, EConnectionType::Local)
+CLocalConnection::CLocalConnection(const SConnection& Connection, CDatabaseManager* Manager)
+: IConnection(Connection, EConnectionType::Local), DatabaseManager(Manager)
 {
 	
 }
@@ -15,11 +16,30 @@ CLocalConnection::~CLocalConnection()
 
 TResult<void> CLocalConnection::Connect()
 {
+	if (!DatabaseManager) {
+		return TError(SError{
+			.Code = EErrorCode::ConnectionFailed,
+			.Message = "Database manager is not provided"
+		});
+	}
+
+	auto Result = DatabaseManager->CreateNewConnection(Connection.Database.Type, Connection.Database);
+	if (!Result) {
+		return TError(Result.error());
+	}
+
+	Database = Result.value();
+
 	return {};
 }
 
 TResult<void> CLocalConnection::Disconnect()
 {
+	auto DatabaseInst = Database.lock();
+	if (DatabaseInst) {
+		DatabaseInst->Disconnect();
+	}
+
 	return {};
 }
 
@@ -38,6 +58,18 @@ TResult<int> CLocalConnection::Add(const CEntity& Entity)
 
 TResult<void> CLocalConnection::Update(const CEntity& Entity)
 {
+	auto DatabaseInst = Database.lock();
+	if (!DatabaseInst) {
+		return TError(SError{
+			.Code = EErrorCode::DatabaseError,
+			.Message = "Database is not connected"
+		});
+	}
+
+	if (!DatabaseInst->Update(Entity)) {
+		
+	}
+
 	return {};
 }
 
@@ -64,10 +96,13 @@ TResult<void> CLocalConnection::LoadWorkspace(CWorkspace& Workspace)
 			auto Tasks = DatabaseInst->GetTasks(Project.Id);
 			if (Workspace.LoadTasks(Tasks)) {
 				for (const auto& Task : Tasks) {
-					if (!Workspace.LoadSubTasks(DatabaseInst->GetSubTasks(Task.Id))) {
+					auto Result = Workspace.LoadSubTasks(DatabaseInst->GetSubTasks(Task.Id));
+					if (!Result) {
 						return TError(SError{
 							.Code = EErrorCode::InvalidData,
-							.Message = std::format("Failed to load subtasks, task {}", Task.Id)
+							.Message = std::format("Failed to load subtasks, task {}, project {}! Reason: {}",
+												Task.Id, Task.ProjectId, Result.error().Message
+							)
 						});
 					}
 				}
@@ -100,6 +135,9 @@ TResult<void> CLocalConnection::LoadWorkspace(CWorkspace& Workspace)
 			.Message = "Failed to load standalone tasks"
 		});
 	}
+
+	// TODO: Add database name + type
+	Workspace.Name = "Local";
 
 	return {};
 }

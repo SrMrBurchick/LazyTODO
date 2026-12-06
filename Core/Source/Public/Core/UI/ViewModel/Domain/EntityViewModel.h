@@ -14,6 +14,7 @@ public:
 	virtual void BindToSource(std::weak_ptr<CEntity> Source);
 	virtual void UnbindFromSource() override;
 	virtual std::string GetInfo() const;
+	std::weak_ptr<CEntity> GetSource() const { return Source; }
 
 public:
 	TViewModelProperty<std::string> Title;

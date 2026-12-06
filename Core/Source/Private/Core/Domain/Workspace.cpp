@@ -1,6 +1,7 @@
 #include "Core/Domain/Workpace.h"
 #include "Core/System/Error.h"
 #include <algorithm>
+#include <format>
 
 CWorkspace::CWorkspace()
 {
@@ -14,6 +15,31 @@ CWorkspace::~CWorkspace()
 	}
 }
 
+TResult<std::shared_ptr<CSubTask>> CWorkspace::FindSubTask(int Id)
+{
+	for (const auto& Project : Projects) {
+		for (const auto& Task : Project->Tasks) {
+			for (const auto& SubTask : Task->SubTasks) {
+				if (SubTask->Id == Id) {
+					return SubTask;
+				}
+			}
+		}
+	}
+
+	for (const auto& Task : StandaloneTasks) {
+		for (const auto& SubTask : Task->SubTasks) {
+			if (SubTask->Id == Id) {
+				return SubTask;
+			}
+		}
+	}
+
+	return TError(SError {
+		.Code = EErrorCode::NotFound,
+		.Message = "Subtask not found"
+	});
+}
 
 TResult<std::shared_ptr<CTask>> CWorkspace::FindTask(int Id)
 {
@@ -61,12 +87,9 @@ TResult<std::shared_ptr<CProject>> CWorkspace::FindProject(int Id)
 TResult<void> CWorkspace::LoadProjects(const std::vector<CProject>& Projects)
 {
 	for (const auto& Project : Projects) {
-		auto It = std::ranges::find_if(this->Projects, [&Project](const std::shared_ptr<CProject>& Elem) {
-			return Elem->Id == Project.Id;
-		});
-
-		if (It == this->Projects.end()) {
-			this->Projects.push_back(std::make_shared<CProject>(Project));
+		auto Result = AddProject(Project);
+		if (!Result) {
+			return Result;
 		}
 	}
 	return {};
@@ -75,33 +98,9 @@ TResult<void> CWorkspace::LoadProjects(const std::vector<CProject>& Projects)
 TResult<void> CWorkspace::LoadTasks(const std::vector<CTask>& Tasks)
 {
 	for (const auto& Task : Tasks)  {
-		if (Task.ProjectId > 0) {
-			auto TargetProject = FindProject(Task.ProjectId);
-
-			if (!TargetProject) {
-				return TError(SError{
-					.Code = EErrorCode::NotFound,
-					.Message = "Unknown project id"
-				});
-			}
-
-			auto& ProjectTasks = TargetProject.value()->Tasks;
-			auto TaskIt = std::ranges::find_if(ProjectTasks, [&Task](const std::shared_ptr<CTask>& Elem) {
-				return Elem->Id == Task.Id;
-			});
-
-			if (TaskIt == ProjectTasks.end()) {
-				ProjectTasks.push_back(std::make_shared<CTask>(Task));
-			}
-		
-		} else {
-			auto TaskIt = std::ranges::find_if(StandaloneTasks, [&Task](const std::shared_ptr<CTask>& Elem) {
-				return Elem->Id == Task.Id;
-			});
-
-			if (TaskIt == StandaloneTasks.end()) {
-				StandaloneTasks.push_back(std::make_shared<CTask>(Task));
-			}
+		auto Result = AddTask(Task);
+		if (!Result) {
+			return Result;
 		} 
 	}
 
@@ -111,20 +110,14 @@ TResult<void> CWorkspace::LoadTasks(const std::vector<CTask>& Tasks)
 TResult<void> CWorkspace::LoadSubTasks(const std::vector<CSubTask>& SubTasks)
 {
 	for (const auto& SubTask : SubTasks)  {
-		auto TargetTask = FindTask(SubTask.ParentTaskId);
-		if (TargetTask) {
-			auto& TaskSubTasks = TargetTask.value()->SubTasks;
-			auto SubtaskIt = std::ranges::find_if(TaskSubTasks, [&SubTask](const std::shared_ptr<CSubTask>& Elem) {
-				return Elem->Id == SubTask.Id;
-			});
-
-			if (SubtaskIt == TaskSubTasks.end()) {
-				TaskSubTasks.push_back(std::make_shared<CSubTask>(SubTask));
+		if (auto TargetTask = FindTask(SubTask.ParentTaskId)) {
+			if (auto Result = TargetTask.value()->AddSubTask(SubTask)) {
+				// TODO
 			}
 		} else {
             return TError(SError{
                 .Code = EErrorCode::NotFound,
-                .Message = "Unknown parent task id"
+                .Message = std::format("Unknown parent task id: {}", SubTask.ParentTaskId)
             });
 		}
 	}
@@ -132,11 +125,15 @@ TResult<void> CWorkspace::LoadSubTasks(const std::vector<CSubTask>& SubTasks)
 	return {};
 }
 
-TResult<void> CWorkspace::AddProject(CProject& Entity)
+TResult<void> CWorkspace::AddProject(const CProject& Entity)
 {
 	auto Result = FindProject(Entity.Id);
 	if (!Result) {
-		Projects.push_back(std::make_shared<CProject>(Entity));
+		auto NewProject = std::make_shared<CProject>(Entity);
+		Projects.push_back(NewProject);
+		if (OnProjectAdded) {
+			OnProjectAdded(NewProject);
+		}
 	} else {
 		return TError(SError {
 			.Code = EErrorCode::AlreadyExists,
@@ -147,7 +144,7 @@ TResult<void> CWorkspace::AddProject(CProject& Entity)
 	return {};
 }
 
-TResult<void> CWorkspace::AddTask(CTask& Entity)
+TResult<void> CWorkspace::AddTask(const CTask& Entity)
 {
 	auto Result = FindTask(Entity.Id);
 	if (!Result) {
@@ -162,7 +159,11 @@ TResult<void> CWorkspace::AddTask(CTask& Entity)
 
 			TargetProject.value()->Tasks.push_back(std::make_shared<CTask>(Entity));
 		} else {
-			StandaloneTasks.push_back(std::make_shared<CTask>(Entity));
+			auto NewStandaloneTask = std::make_shared<CTask>(Entity);
+			StandaloneTasks.push_back(NewStandaloneTask);
+			if (OnStandaloneTaskAdded) {
+				OnStandaloneTaskAdded(NewStandaloneTask);
+			}
 		}
 	} else {
 		return TError(SError {
@@ -174,7 +175,7 @@ TResult<void> CWorkspace::AddTask(CTask& Entity)
 	return {};
 }
 
-TResult<void> CWorkspace::AddSubTask(CSubTask& Entity)
+TResult<void> CWorkspace::AddSubTask(const CSubTask& Entity)
 {
 	auto Result = FindTask(Entity.ParentTaskId);
 
@@ -204,6 +205,71 @@ TResult<void> CWorkspace::AddSubTask(CSubTask& Entity)
 
 TResult<void> CWorkspace::Delete(const SEntityRef& Entity)
 {
+	switch(Entity.Type) {
+	case EEntityType::Project:
+		{
+			auto It = std::ranges::find_if(Projects, [&Entity](const std::shared_ptr<CProject>& Elem) {
+				return Elem->Id == Entity.Id;
+			});
+			if (It != Projects.end()) {
+				auto RemovedProject = *It;
+				Projects.erase(It);
+				if (OnProjectRemoved) {
+					OnProjectRemoved(RemovedProject);
+				}
+			} else {
+				return TError(SError {
+					.Code = EErrorCode::InvalidData,
+					.Message = "Invalid project to remove"
+				});
+			}
+		}
+		break;
+	case EEntityType::Task:
+		if (auto TargetTask = FindTask(Entity.Id)) {
+			if (auto TaskProject = FindProject(TargetTask.value()->ProjectId)) {
+				if (!TaskProject.value()->DeleteTask(Entity)) {
+					return {};
+				}
+			}
+
+			auto It = std::ranges::find_if(StandaloneTasks, [&Entity](const std::shared_ptr<CTask>& Elem) {
+				return Elem->Id == Entity.Id;
+			});
+
+			if (It != StandaloneTasks.end()) {
+				auto RemovedTask = *It;
+				StandaloneTasks.erase(It);
+				if (OnStandaloneTaskRemoved) {
+					OnStandaloneTaskRemoved(RemovedTask);
+				}
+				return {};
+			}
+		}
+
+		return TError(SError {
+			.Code = EErrorCode::InvalidData,
+			.Message = "Invalid task to remove"
+		});
+	case EEntityType::SubTask:
+		if (auto TargetSubTask = FindSubTask(Entity.Id)) {
+			if (auto ParentTask = FindTask(TargetSubTask.value()->ParentTaskId)) {
+				if (!ParentTask.value()->DeleteSubTask(Entity)) {
+					return {};
+				}
+			}
+		}
+
+		return TError(SError {
+			.Code = EErrorCode::InvalidData,
+			.Message = "Invalid subtask to remove"
+		});
+	default:
+		return TError(SError {
+			.Code = EErrorCode::InvalidData,
+			.Message = "Invalid entity type to remove"
+		});
+	}
 	return {};
 }
 

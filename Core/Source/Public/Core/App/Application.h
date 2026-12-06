@@ -5,6 +5,7 @@
 #include "Core/System/Config.h"
 #include "Core/System/Error.h"
 #include "Core/System/Database/DatabaseManager.h"
+#include "Core/Components/SavingComponent.h"
 
 class CApplication {
 public:
@@ -16,6 +17,7 @@ public:
     TResult<void> AddTask(CTask& Task);
     TResult<void> AddSubTask(CSubTask& SubTask);
 	TResult<void> Delete(SEntityRef& Ref);
+	TResult<void> Save();
 
 protected:
 	virtual TResult<void> InitializePlatform() = 0;
@@ -25,4 +27,5 @@ protected:
 	CConnectionsManager ConnectionsManager;
 	CDatabaseManager DatabaseManager;
 	CConfig Config;
+	CSavingComponent SavingComponent;
 };

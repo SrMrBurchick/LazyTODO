@@ -5,10 +5,14 @@
 #include "Core/System/Connection/Base/IConnection.h"
 #include "Core/System/Error.h"
 
+class CDatabaseManager;
+
 class CConnectionsManager {
 public:
 	CConnectionsManager();
 	~CConnectionsManager();
+
+	TResult<void> Initialize(const std::vector<SConnection>& Connections, CDatabaseManager* DatabaseManager);
 
 	TResult<IConnection*> Connect(const SConnection& Connection);
 	TResult<void> AddConnection(const SConnection& Connection);
@@ -20,4 +24,5 @@ private:
 private:
 	std::unique_ptr<IConnection> ActiveConnection;
 	std::vector<SConnection> Connections;
+	CDatabaseManager* DatabaseManager;
 };

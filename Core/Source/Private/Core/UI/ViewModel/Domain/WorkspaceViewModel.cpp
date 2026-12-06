@@ -1,9 +1,10 @@
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
 #include "Core/Domain/Workpace.h"
+#include <algorithm>
 
 CWorkspaceViewModel::~CWorkspaceViewModel()
 {
-	
+	UnbindFromSource();
 }
 
 void CWorkspaceViewModel::BindToSource(CWorkspace* Source)
@@ -13,9 +14,113 @@ void CWorkspaceViewModel::BindToSource(CWorkspace* Source)
 	}
 
 	Workspace = Source;
+
+	Workspace->OnProjectAdded = [this](std::weak_ptr<CProject> Project) {
+		auto It = std::ranges::find_if(Projects, [&Project](const std::shared_ptr<CProjectViewModel>& Elem) {
+			auto TargetProject = Project.lock();
+			if (!Elem->HasSource() || !TargetProject) {
+				return false;
+			}
+
+			auto ProjectSource = Elem->GetSource().lock();
+			return ProjectSource->Id == TargetProject->Id;
+		});
+
+		if (It == Projects.end()) {
+			auto NewProjectVM = std::make_shared<CProjectViewModel>();
+			NewProjectVM->BindToSource(Project.lock());
+			Projects.push_back(NewProjectVM);
+		}
+	};
+
+	Workspace->OnProjectRemoved = [this](std::weak_ptr<CProject> Project) {
+		auto It = std::ranges::find_if(Projects, [&Project](const std::shared_ptr<CProjectViewModel>& Elem) {
+			auto TargetProject = Project.lock();
+			if (!Elem->HasSource() || !TargetProject) {
+				return false;
+			}
+
+			auto ProjectSource = Elem->GetSource().lock();
+			return ProjectSource->Id == TargetProject->Id;
+		});
+
+		if (It != Projects.end()) {
+			auto ProjectVM = *It;
+			ProjectVM->UnbindFromSource();
+			Projects.erase(It);
+		}
+	};
+
+	Workspace->OnStandaloneTaskAdded = [this](std::weak_ptr<CTask> Task) {
+		auto It = std::ranges::find_if(StandaloneTasks, [&Task](const std::shared_ptr<CTaskViewModel>& Elem) {
+			auto TargetTask = Task.lock();
+			if (!Elem->HasSource() || !TargetTask) {
+				return false;
+			}
+
+			auto TaskSource = Elem->GetSource().lock();
+			return TaskSource->Id == TargetTask->Id;
+		});
+
+		if (It == StandaloneTasks.end()) {
+			auto NewTaskVM = std::make_shared<CTaskViewModel>();
+			NewTaskVM->BindToSource(Task.lock());
+			StandaloneTasks.push_back(NewTaskVM);
+		}
+	};
+
+	Workspace->OnStandaloneTaskRemoved = [this](std::weak_ptr<CTask> Task) {
+		auto It = std::ranges::find_if(StandaloneTasks, [&Task](const std::shared_ptr<CTaskViewModel>& Elem) {
+			auto TargetTask = Task.lock();
+			if (!Elem->HasSource() || !TargetTask) {
+				return false;
+			}
+
+			auto TaskSource = Elem->GetSource().lock();
+			return TaskSource->Id == TargetTask->Id;
+		});
+
+		if (It != StandaloneTasks.end()) {
+			auto TaskVM = *It;
+			TaskVM->UnbindFromSource();
+			StandaloneTasks.erase(It);
+		}
+	};
+
+	Projects.clear();
+	StandaloneTasks.clear();
+
+	for (const auto& Project : Workspace->Projects) {
+		auto NewVM = std::make_shared<CProjectViewModel>();
+		NewVM->BindToSource(Project);
+		Projects.push_back(NewVM);
+	}
+
+	for (const auto& Task : Workspace->StandaloneTasks) {
+		auto NewVM = std::make_shared<CTaskViewModel>();
+		NewVM->BindToSource(Task);
+		StandaloneTasks.push_back(NewVM);
+	}
 }
 
 void CWorkspaceViewModel::UnbindFromSource()
 {
-	
+	if (Workspace) {
+		Workspace->OnProjectAdded = {};
+		Workspace->OnProjectRemoved = {};
+		Workspace->OnStandaloneTaskAdded = {};
+		Workspace->OnStandaloneTaskRemoved = {};
+		Workspace = nullptr;
+	}
+
+	for (auto& Project : Projects) {
+		Project->UnbindFromSource();
+	}
+
+	for (auto& Task : StandaloneTasks) {
+		Task->UnbindFromSource();
+	}
+
+	Projects.clear();
+	StandaloneTasks.clear();
 }

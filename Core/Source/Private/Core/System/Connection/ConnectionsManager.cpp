@@ -15,6 +15,18 @@ CConnectionsManager::~CConnectionsManager()
 }
 
 
+TResult<void> CConnectionsManager::Initialize(const std::vector<SConnection>& Connections, CDatabaseManager* Manager)
+{
+	DatabaseManager = Manager;
+	for (const auto& Connection : Connections) {
+		auto ConnectionResult = AddConnection(Connection);
+		if (!ConnectionResult) {
+			return ConnectionResult;
+		}
+	}
+	return {};
+}
+
 TResult<std::unique_ptr<IConnection>> CConnectionsManager::CreateConnectionInstance(const SConnection& Connection)
 {
 	auto It = std::ranges::find(Connections, Connection);
@@ -27,7 +39,7 @@ TResult<std::unique_ptr<IConnection>> CConnectionsManager::CreateConnectionInsta
 
 	switch(Connection.Connection.Type) {
 		case EConnectionType::Local:
-			return std::make_unique<CLocalConnection>(Connection);
+			return std::make_unique<CLocalConnection>(Connection, DatabaseManager);
 			break;
 		case EConnectionType::Remote:
 			return std::make_unique<CRemoteConnection>(Connection);

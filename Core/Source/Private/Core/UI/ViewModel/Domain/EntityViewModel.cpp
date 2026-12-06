@@ -18,6 +18,9 @@ void CEntityViewModel::BindToSource(std::weak_ptr<CEntity> InSource)
 		UnbindFromSource();
 	};
 
+	Title.SetData(SourcePtr->Name);
+	Description.SetData(SourcePtr->Description);
+
     Title.BindCallbacks(
         [this](const std::string& Title) {
             if (auto SourcePtr = Source.lock()) {

@@ -1,9 +1,12 @@
 #pragma once
 
+#include <vector>
 #include <memory>
 #include "Core/UI/ViewModel/Base/ViewModel.h"
 #include "Core/Domain/Workpace.h"
 #include "Core/UI/ViewModel/Base/ViewModelProperty.h"
+#include "Core/UI/ViewModel/Domain/ProjectViewModel.h"
+#include "Core/UI/ViewModel/Domain/TaskViewModel.h"
 
 class CWorkspaceViewModel : public IViewModel {
 public:
@@ -13,6 +16,12 @@ public:
 public:
 	void BindToSource(CWorkspace* Source);
 	virtual void UnbindFromSource() override;
+
+public:
+	TViewModelProperty<std::string> Name;
+
+	std::vector<std::shared_ptr<CProjectViewModel>> Projects;
+	std::vector<std::shared_ptr<CTaskViewModel>> StandaloneTasks;
 
 private:
 	CWorkspace* Workspace = nullptr;

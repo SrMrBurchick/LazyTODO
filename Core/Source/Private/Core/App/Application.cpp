@@ -111,19 +111,44 @@ TResult<void> CApplication::Initialize()
 		return Result;
 	}
 
+	{
+		auto ConfigResult = Config.Load();
+		if (!ConfigResult) {
+			return TError(ConfigResult.error());
+		}
+	
+	}
 	auto ConfigResult = Config.GetConfiguredConnections();
 	if (!ConfigResult) {
 		return TError(ConfigResult.error());
 	}
 
-	for (const auto& Connection : ConfigResult.value().get()) {
-		if (!ConnectionsManager.AddConnection(Connection)) {
-			return TError(SError {
-				.Code = EErrorCode::ConnectionFailed,
-				.Message = "Failed to create connection"
-			});
-		}
+	auto ConnectionResult = ConnectionsManager.Initialize(ConfigResult.value(), &DatabaseManager);
+	if (!ConnectionResult) {
+		return TError(SError {
+			.Code = EErrorCode::ConnectionFailed,
+			.Message = "Failed to initialize connection manager"
+		});
+	}
+
+	auto ComponentResult = SavingComponent.Initialize();
+	if (!ComponentResult) {
+		return ComponentResult;
 	}
 
 	return {};
+}
+
+
+TResult<void> CApplication::Save()
+{
+	auto ActiveConnection = ConnectionsManager.GetActiveConnection();
+	if (!ActiveConnection) {
+		return TError(SError{
+			.Code = EErrorCode::ConnectionFailed,
+			.Message = "Connection is not initialized"
+		});
+	}
+
+	return SavingComponent.SaveChanges(Workspace, ActiveConnection.value());
 }

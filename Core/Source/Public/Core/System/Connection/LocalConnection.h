@@ -4,9 +4,11 @@
 #include "Core/System/Connection/Types.h"
 #include "Core/System/Database/Base/IDatabase.h"
 
+class CDatabaseManager;
+
 class CLocalConnection : public IConnection {
 public:
-	explicit CLocalConnection(const SConnection& Connection);
+	explicit CLocalConnection(const SConnection& Connection, CDatabaseManager* Manager);
 	virtual ~CLocalConnection();
 
 	virtual TResult<void> Connect() override;
@@ -20,4 +22,5 @@ public:
 
 private:
 	std::weak_ptr<IDatabase> Database;
+	CDatabaseManager* DatabaseManager;
 };
