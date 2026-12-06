@@ -5,6 +5,13 @@ project("LazyTODO")
 include_directories(./Sources/Public/)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
+set(CMAKE_CXX_STANDARD 23)
+
+#Core
+add_subdirectory(
+	${CMAKE_SOURCE_DIR}/../Core
+	${CMAKE_BINARY_DIR}/Core
+)
 
 # Libraries
 include(FetchContent)
@@ -56,7 +63,7 @@ target_include_directories(sqlite3
         ${sqlite_SOURCE_DIR}
 )
 add_library(SQLite::SQLite3 ALIAS sqlite3)
-target_link_libraries(${PROJECT_NAME} PRIVATE ftxui::ftxui SQLite::SQLite3 nlohmann_json::nlohmann_json)
+target_link_libraries(${PROJECT_NAME} PRIVATE LazyTODO::Core ftxui::ftxui SQLite::SQLite3 nlohmann_json::nlohmann_json)
 
 
 # Defines
