@@ -1,0 +1,73 @@
+#include "Core/System/Config.h"
+#include <algorithm>
+
+TResult<void> CConfig::Initialize(ISerrializer* NewSerrializer)
+{
+	Serrializer.reset(NewSerrializer);
+	return {};
+}
+
+TResult<void> CConfig::Save()
+{
+	if (Serrializer.get() == nullptr) {
+		return TError(SError{
+			.Code = EErrorCode::ConfigError,
+			.Message = "Serrializer is not provided"
+		});
+	}
+
+	Serrializer->Serrialize(*this);
+
+	return {};
+}
+
+TResult<void> CConfig::Load()
+{
+	if (Serrializer.get() == nullptr) {
+		return TError(SError{
+			.Code = EErrorCode::ConfigError,
+			.Message = "Serrializer is not provided"
+		});
+	}
+
+	Serrializer->Deserrialize(*this);
+
+	return {};
+}
+
+TResult<CConfig::TConnectionsRef> CConfig::GetConfiguredConnections() const
+{
+	if (Connections.empty()) {
+		return TError(SError{
+			.Code = EErrorCode::ConfigError,
+			.Message = "Connections is not configured"
+		});
+	}
+
+	return std::ref(Connections);
+}
+
+TResult<void> CConfig::AddNewConnection(const SConnection& Connection)
+{
+	auto It = std::ranges::find(Connections, Connection);
+	if (It != Connections.end()) {
+		return {};
+	}
+
+	Connections.push_back(Connection);
+	
+	return {};
+}
+
+
+TResult<void> CConfig::SetConnections(const std::vector<SConnection>& NewConnections)
+{
+	if (!Connections.empty()) {
+		Connections.clear();
+	}
+
+	Connections = NewConnections;
+	
+	return {};
+}
+

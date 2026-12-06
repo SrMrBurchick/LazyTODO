@@ -1,0 +1,24 @@
+#pragma once
+
+#include <memory>
+#include "Core/UI/ViewModel/Base/ViewModel.h"
+#include "Core/Domain/Base/Entity.h"
+#include "Core/UI/ViewModel/Base/ViewModelProperty.h"
+
+class CEntityViewModel : public IViewModel {
+public:
+	virtual ~CEntityViewModel();
+	virtual bool HasSource() const override { return !Source.expired(); }
+
+public:
+	virtual void BindToSource(std::weak_ptr<CEntity>& Source);
+	virtual void UnbindFromSource() override;
+
+public:
+	TViewModelProperty<std::string> Title;
+	TViewModelProperty<std::string> Description;
+	TViewModelProperty<EEntityState> State;
+
+protected:
+	std::weak_ptr<CEntity> Source;
+};

@@ -1,0 +1,123 @@
+#include "Core/System/Connection/ConnectionsManager.h"
+#include "Core/System/Connection/LocalConnection.h"
+#include "Core/System/Connection/RemoteConnection.h"
+#include <format>
+#include <algorithm>
+
+CConnectionsManager::CConnectionsManager()
+{
+	
+}
+
+CConnectionsManager::~CConnectionsManager()
+{
+	Connections.clear();
+}
+
+
+TResult<std::unique_ptr<IConnection>> CConnectionsManager::CreateConnectionInstance(const SConnection& Connection)
+{
+	auto It = std::ranges::find(Connections, Connection);
+	if (It == Connections.end()) {
+		return TError(SError {
+			.Code = EErrorCode::ConnectionFailed,
+			.Message = "Uknown connection"
+		});
+	}
+
+	switch(Connection.Connection.Type) {
+		case EConnectionType::Local:
+			return std::make_unique<CLocalConnection>(Connection);
+			break;
+		case EConnectionType::Remote:
+			return std::make_unique<CRemoteConnection>(Connection);
+			break;
+		default:
+			break;
+	}
+
+	return nullptr;
+}
+
+TResult<IConnection*> CConnectionsManager::Connect(const SConnection& Connection)
+{
+	if (ActiveConnection.get() != nullptr) {
+		auto Result = ActiveConnection->Disconnect();
+		if (!Result) {
+			return std::unexpected(SError {
+				.Code = EErrorCode::ConnectionFailed,
+				.Message = std::format("Failed to disconnect. {}", Result.error().Message)
+			});
+		}
+	}
+
+	auto Result = AddConnection(Connection);
+	if (!Result && Result.error().Code != EErrorCode::AlreadyExists) {
+		return std::unexpected(SError {
+			.Code = EErrorCode::ConnectionFailed,
+			.Message = std::format("Failed to add new connection. {}", Result.error().Message)
+		});
+	}
+
+	auto CreationResult = CreateConnectionInstance(Connection);
+	if (!CreationResult) {
+		return TError(CreationResult.error());
+	}
+
+	ActiveConnection = std::move(CreationResult.value());
+	
+	if (!ActiveConnection) {
+		return std::unexpected(SError {
+			.Code = EErrorCode::ConnectionFailed,
+			.Message = "Uknown connection"
+		});
+	}
+
+	if (!ActiveConnection->Connect()) {
+		return nullptr;
+	}
+
+	return ActiveConnection.get();
+}
+
+TResult<void> CConnectionsManager::AddConnection(const SConnection& Connection)
+{
+	auto It = std::ranges::find(Connections, Connection);
+	if (It != Connections.end()) {
+		return std::unexpected(SError {
+			.Code = EErrorCode::AlreadyExists,
+			.Message = "Connection already exists"
+		});
+	}
+
+	Connections.push_back(Connection);
+	
+	return {};
+}
+
+TResult<IConnection*> CConnectionsManager::GetActiveConnection()
+{
+	if (!ActiveConnection && !Connections.empty()) {
+		auto Result = CreateConnectionInstance(*Connections.begin());
+		if (Result) {
+			ActiveConnection = std::move(Result.value());
+		}
+	}
+	return ActiveConnection.get();
+}
+
+TResult<void> CConnectionsManager::RemoveConnection(const SConnection& Connection)
+{
+	auto It = std::ranges::find(Connections, Connection);
+	if (It == Connections.end()) {
+		return std::unexpected(SError {
+			.Code = EErrorCode::NotFound,
+			.Message = "Connection is not exists"
+		});
+	}
+
+	auto Result_ = std::ranges::remove(Connections, Connection);
+
+	return {};
+}
+
