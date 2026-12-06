@@ -35,6 +35,13 @@ TResult<void> CApplication::AddProject(CProject& Project)
 		});
 	}
 
+	if (Result.value() < 0) {
+		return TError(SError {
+			.Code = EErrorCode::InvalidData,
+			.Message = "Failed to create project"
+		});
+	}
+
 	Project.Id = Result.value();
 
 	return Workspace.AddProject(Project);
@@ -58,6 +65,13 @@ TResult<void> CApplication::AddTask(CTask& Task)
 		});
 	}
 
+	if (Result.value() < 0) {
+		return TError(SError {
+			.Code = EErrorCode::InvalidData,
+			.Message = "Failed to create task"
+		});
+	}
+
 	Task.Id = Result.value();
 
 	return Workspace.AddTask(Task);
@@ -78,6 +92,13 @@ TResult<void> CApplication::AddSubTask(CSubTask& SubTask)
 		return TError(SError {
 			.Code = EErrorCode::InvalidData,
 			.Message = Result.error().Message
+		});
+	}
+
+	if (Result.value() < 0) {
+		return TError(SError {
+			.Code = EErrorCode::InvalidData,
+			.Message = "Failed to create subtask"
 		});
 	}
 
