@@ -1,4 +1,5 @@
 #include "TUI/UI/Components/ListView.h"
+#include "TUI/UI/Style/Theme.h"
 #include <string>
 #include "ftxui/component/app.hpp"
 #include "ftxui/component/component.hpp"
@@ -13,7 +14,7 @@ int main()
 	List->SetItems({{"First Item"}, {"Second Item"}, {"Third Item"}, {"Fourth Item"}});
 	List->SetRenderer([](const TListItem<std::string>& Item, const SViewState& State) {
 		auto Row = text((State.bSelected ? "> " : "  ") + Item.Data);
-		return State.bSelected && State.bFocused ? Row | bold : Row;
+		return TUITheme::ListRow(std::move(Row), State.bSelected, State.bFocused);
 	});
 
 	List->OnActivated = [&Activated, View = List.get()](const TListViewState<std::string>&) {
@@ -24,8 +25,8 @@ int main()
 	auto Layout = Renderer(List, [&] {
 		return vbox({
 			List->Render() | flex,
-			text(Activated.empty() ? "Enter - activate | q - quit" : "Activated " + Activated)
-		}) | border;
+			TUITheme::Muted(text(Activated.empty() ? "Enter - activate | q - quit" : "Activated " + Activated))
+		}) | borderStyled(LIGHT, TUITheme::BORDER_NORMAL) | bgcolor(TUITheme::APP_BG);
 	});
 	Screen.Loop(CatchEvent(Layout, [&](Event Input) {
 		if (Input != Event::Character('q')) {

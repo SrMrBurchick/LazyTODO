@@ -136,8 +136,10 @@ TResult<void> CLocalConnection::LoadWorkspace(CWorkspace& Workspace)
 		});
 	}
 
-	// TODO: Add database name + type
-	Workspace.Name = "Local";
+	Workspace.Name = std::get<SLocalParams>(Connection.Database.Params.Params).Path;
+	Workspace.ActiveDatabaseType = Connection.Database.Type;
+	Workspace.ActiveConnectionType = EConnectionType::Local;
+	Workspace.ActiveConectionState = EConnectionState::Connected;
 
 	return {};
 }

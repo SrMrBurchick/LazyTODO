@@ -2,8 +2,10 @@
 #include "TUI/UI/Screens/Workspace/Spaces/ContentSpace.h"
 #include "TUI/UI/Screens/Workspace/Spaces/HomeSpace.h"
 #include "TUI/UI/Screens/Workspace/Spaces/InspectorSpace.h"
+#include "TUI/UI/Style/Theme.h"
 #include "ftxui/component/component.hpp"
 #include "ftxui/screen/terminal.hpp"
+#include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
 
 CWorkspaceScreen::CWorkspaceScreen()
 	: Home(ftxui::Make<CHomeSpace>()),
@@ -24,12 +26,14 @@ CWorkspaceScreen::CWorkspaceScreen()
 void CWorkspaceScreen::BindToSource(const CWorkspaceViewModel* Source)
 {
 	Content->BindToSource(Source);
+	TopPanel.BindToSource(Source);
 	UpdateInspector();
 }
 
 void CWorkspaceScreen::UnbindFromSource()
 {
 	Content->UnbindFromSource();
+	TopPanel.UnbindFromSource();
 	UpdateInspector();
 }
 
@@ -65,7 +69,7 @@ ftxui::Element CWorkspaceScreen::OnRender()
 			Inspector->Render() | size(WIDTH, EQUAL, InspectorWidth)
 		}) | flex,
 		BottomPanel.Render(Navigation)
-	}) | bgcolor(Color::RGB(20, 23, 27));
+	}) | bgcolor(TUITheme::APP_BG) | color(TUITheme::TEXT_PRIMARY);
 }
 
 bool CWorkspaceScreen::OnEvent(ftxui::Event Input)

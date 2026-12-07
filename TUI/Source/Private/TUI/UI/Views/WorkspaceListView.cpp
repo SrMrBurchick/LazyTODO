@@ -1,4 +1,5 @@
 #include "TUI/UI/Views/WorkspaceListView.h"
+#include "TUI/UI/Style/Theme.h"
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
 #include "ftxui/component/component.hpp"
 #include <algorithm>
@@ -187,24 +188,40 @@ ftxui::Element CWorkspaceListView::RenderItem(const TListItem<SWorkspaceListEntr
 {
 	using namespace ftxui;
 
-	auto Label = std::visit([](const auto& WeakModel) -> std::string {
+	auto Label = std::visit([](const auto& WeakModel) -> Element {
 		const auto Model = WeakModel.lock();
 		if (!Model) {
-			return "<unavailable>";
+			return TUITheme::Muted(text("<unavailable>"));
 		}
 		using TModel = typename decltype(Model)::element_type;
 		if constexpr (std::is_same_v<TModel, CProjectViewModel>) {
-			return "[Project] " + Model->Title.GetData();
-		} else if constexpr (std::is_same_v<TModel, CTaskViewModel>) {
-			return "[Task] " + Model->Title.GetData();
+			return TUITheme::Title(text("[Project] " + Model->Title.GetData()));
 		} else {
-			return "[SubTask] " + Model->Title.GetData();
+			const auto Type = std::is_same_v<TModel, CTaskViewModel> ? "[Task] " : "[SubTask] ";
+			auto Title = text(Model->Title.GetData());
+			if (!Model->HasSource()) {
+				return hbox({text(Type), Title});
+			}
+
+			const char* Mark = "☐ ";
+			auto MarkColor = TUITheme::TODO_MARK_FG_COLOR;
+			switch (Model->State.GetData()) {
+			case EEntityState::InProgress:
+				Mark = "◐ ";
+				MarkColor = TUITheme::IN_PROGRESS_MARK_FG_COLOR;
+				break;
+			case EEntityState::Completed:
+				Mark = "✓ ";
+				MarkColor = TUITheme::COMPLETED_MARK_FG_COLOR;
+				Title = Title | color(TUITheme::COMPLETED_TEXT_FG_COLOR);
+				break;
+			case EEntityState::TODO:
+				break;
+			}
+			return hbox({text(Type), text(Mark) | color(MarkColor), Title});
 		}
 	}, Item.Data.ViewModel);
 
-	auto Row = text((State.bSelected ? "> " : "  ") + Label);
-	if (State.bSelected && State.bFocused) {
-		return Row | bold;
-	}
-	return Row;
+	auto Row = hbox({text(State.bSelected ? "> " : "  "), std::move(Label)});
+	return TUITheme::ListRow(std::move(Row), State.bSelected, State.bFocused);
 }

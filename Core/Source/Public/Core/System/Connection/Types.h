@@ -8,6 +8,58 @@ enum class EConnectionType {
 	Remote
 };
 
+enum class EConnectionState {
+	Connected,
+	Disconnected
+};
+
+enum class ESynchronizationState {
+	Synchronized,
+	NotSynchronized
+};
+
+static inline const char* ConnectionTypeToString(EConnectionType Type)
+{
+	switch (Type) {
+	case EConnectionType::Local:
+		return "Local";
+
+	case EConnectionType::Remote:
+		return "Remote";
+
+	default:
+		return "Unknown";
+	}
+}
+
+static inline const char* ConnectionStateToString(EConnectionState State)
+{
+	switch (State) {
+	case EConnectionState::Connected:
+		return "Connected";
+
+	case EConnectionState::Disconnected:
+		return "Disconnected";
+
+	default:
+		return "Unknown";
+	}
+}
+
+inline const char* SynchronizationStateToString(ESynchronizationState State)
+{
+	switch (State) {
+	case ESynchronizationState::Synchronized:
+		return "Synchronized";
+
+	case ESynchronizationState::NotSynchronized:
+		return "Not Synchronized";
+
+	default:
+		return "Unknown";
+	}
+}
+
 struct SRemoteParams {
 	std::string URL;
 	int Port;

@@ -1,4 +1,5 @@
 #include "TUI/UI/Screens/Workspace/Spaces/HomeSpace.h"
+#include "TUI/UI/Style/Theme.h"
 #include "ftxui/component/component.hpp"
 
 CHomeSpace::CHomeSpace()
@@ -12,7 +13,7 @@ CHomeSpace::CHomeSpace()
 	ListView->SetRenderer([](const auto& Item, const SViewState& State) {
 		using namespace ftxui;
 		auto Row = text(std::string(State.bSelected ? "> " : "  ") + GetRootLabel(Item.Data));
-		return State.bSelected && State.bFocused ? Row | bold : Row;
+		return TUITheme::ListRow(std::move(Row), State.bSelected, State.bFocused);
 	});
 	ListView->OnSelectionChanged = [this](const auto&) {
 		if (OnSelectionChanged) {

@@ -14,6 +14,12 @@ void CWorkspaceViewModel::BindToSource(CWorkspace* Source)
 	}
 
 	Workspace = Source;
+	Name.SetData(Workspace->Name);
+	DatabaseType.SetData(DatabaseTypeToString(Workspace->ActiveDatabaseType));
+	ConnectionType.SetData(ConnectionTypeToString(Workspace->ActiveConnectionType));
+	ConnectionState.BindGetter([&]() -> std::string {
+		return ConnectionStateToString(Workspace->ActiveConectionState);
+	});
 
 	Workspace->OnProjectAdded = [this](std::weak_ptr<CProject> Project) {
 		auto It = std::ranges::find_if(Projects, [&Project](const std::shared_ptr<CProjectViewModel>& Elem) {
@@ -105,6 +111,8 @@ void CWorkspaceViewModel::BindToSource(CWorkspace* Source)
 
 void CWorkspaceViewModel::UnbindFromSource()
 {
+	ConnectionState.Unbind();
+
 	if (Workspace) {
 		Workspace->OnProjectAdded = {};
 		Workspace->OnProjectRemoved = {};

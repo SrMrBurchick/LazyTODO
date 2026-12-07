@@ -1,4 +1,5 @@
 #include "TUI/UI/Screens/Workspace/Panels/WorkspaceBottomPanel.h"
+#include "TUI/UI/Style/Theme.h"
 #include <string>
 
 void CWorkspaceBottomPanel::SetInputMode(EInputMode NewMode)
@@ -9,8 +10,13 @@ void CWorkspaceBottomPanel::SetInputMode(EInputMode NewMode)
 ftxui::Element CWorkspaceBottomPanel::Render(const char* Navigation) const
 {
 	using namespace ftxui;
+	const bool bNormal = InputMode == EInputMode::Normal;
 	return hbox({
-		text(std::string(Navigation) + "←/→ or Tab switch space   q quit") | dim | xflex,
-		text(InputMode == EInputMode::Normal ? " NORMAL " : " INSERT ") | bold
-	});
+		hbox({
+			text(Navigation) | color(TUITheme::TEXT_SECONDARY) | xflex_shrink,
+			TUITheme::Muted(text("←/→ or Tab switch space   q quit")) | xflex
+		}) | xflex,
+		text(bNormal ? " NORMAL " : " INSERT ") | bold
+			| color(bNormal ? TUITheme::ACCENT_PRIMARY : TUITheme::STATUS_ACTIVE)
+	}) | bgcolor(TUITheme::BG_PANEL);
 }

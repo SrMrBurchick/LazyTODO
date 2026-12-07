@@ -7,9 +7,11 @@ public:
 	using TSetter = std::function<void(const T& Data)>;
 	using TGetter = std::function<const T()>;
 public:
-	void SetData(const T& Data) {	
+	void SetData(const T& InData) {	
 		if (Setter) {
 			Setter(Data);
+		} else {
+			Data = InData;
 		}
 	}
 
@@ -18,11 +20,15 @@ public:
 			return Getter();
 		}
 
-		return {};
+		return Data;
 	}
 
 	void BindCallbacks(TSetter InSetter, TGetter InGetter) {
 		Setter = InSetter;
+		Getter = InGetter;
+	}
+
+	void BindGetter(TGetter InGetter) {
 		Getter = InGetter;
 	}
 
@@ -34,4 +40,5 @@ public:
 private:
 	TSetter Setter;
 	TGetter Getter;
+	T Data;
 };

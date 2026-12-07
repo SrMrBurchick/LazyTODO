@@ -3,6 +3,7 @@
 #include "Core/Domain/Project.h"
 #include "Core/Domain/Task.h"
 #include "Core/System/Error.h"
+#include "Core/System/Connection/Types.h"
 
 class CWorkspace {
 public:	
@@ -38,4 +39,7 @@ public:
 	std::vector<std::shared_ptr<CProject>> Projects;
 	std::vector<std::shared_ptr<CTask>> StandaloneTasks;
 	std::string Name;
+	EConnectionState ActiveConectionState;
+	EDatabaseType ActiveDatabaseType;
+	EConnectionType ActiveConnectionType;
 };

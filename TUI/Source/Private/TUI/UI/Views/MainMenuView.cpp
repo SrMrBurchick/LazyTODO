@@ -1,4 +1,5 @@
 #include "TUI/UI/Views/MainMenuView.h"
+#include "TUI/UI/Style/Theme.h"
 #include <array>
 #include <utility>
 #include "ftxui/component/event.hpp"
@@ -25,26 +26,23 @@ ftxui::Element CMainMenuView::OnRender()
 	Elements Rows;
 	for (std::size_t Index = 0; Index < MenuEntries.size(); ++Index) {
 		const bool bSelected = Index == SelectedIndex;
-		auto Label = text(MenuEntries[Index].Label);
-		if (bSelected) {
-			Label = Label | bold | color(Color::RGB(167, 199, 190));
-		}
-		Rows.push_back(hbox({
-			text(bSelected ? "> " : "  ") | color(Color::RGB(167, 199, 190)),
-			std::move(Label),
+		auto Row = hbox({
+			text(bSelected ? "> " : "  "),
+			text(MenuEntries[Index].Label),
 			text("  ")
-		}) | hcenter);
+		});
+		Rows.push_back(TUITheme::ListRow(std::move(Row), bSelected, true) | hcenter);
 	}
 
 	return vbox({
-		text("LazyTODO TUI") | bold | hcenter,
-		text("<Main Menu>") | dim | hcenter,
+		text("LazyTODO TUI") | bold | color(TUITheme::ACCENT_BRIGHT) | hcenter,
+		TUITheme::Muted(text("<Main Menu>")) | hcenter,
 		vbox(std::move(Rows)) | center | flex,
-		text(" q - quit | j/k - navigation") | dim
-	}) | borderStyled(LIGHT, Color::RGB(76, 82, 88))
-	   | bgcolor(Color::RGB(20, 23, 27))
+		TUITheme::Muted(text(" q - quit | j/k - navigation"))
+	}) | borderStyled(LIGHT, TUITheme::BORDER_NORMAL)
+	   | bgcolor(TUITheme::BG_PANEL)
 	   | borderEmpty
-	   | bgcolor(Color::RGB(12, 14, 17));
+	   | bgcolor(TUITheme::APP_BG);
 }
 
 bool CMainMenuView::OnEvent(ftxui::Event Input)

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "TUI/UI/Style/Theme.h"
+
 #include <algorithm>
 #include <iterator>
 #include <string>
@@ -48,7 +50,7 @@ ftxui::Element TListView<T>::OnRender()
 	using namespace ftxui;
 
 	if (Items.empty()) {
-		return text("<empty>") | dim;
+		return TUITheme::Muted(text("<empty>"));
 	}
 
 	Elements Rows;
@@ -67,11 +69,10 @@ ftxui::Element TListView<T>::OnRender()
 			Row = Renderer(Item, State);
 		} else {
 			Row = text((State.bSelected ? "> Item " : "  Item ") + std::to_string(Index + 1));
-			if (!State.bEnabled || (State.bSelected && !State.bFocused)) {
-				Row = Row | dim;
-			} else if (State.bSelected) {
-				Row = Row | bold;
+			if (!State.bEnabled) {
+				Row = Row | color(TUITheme::TEXT_DISABLED);
 			}
+			Row = TUITheme::ListRow(std::move(Row), State.bSelected, State.bFocused && State.bEnabled);
 		}
 		Rows.push_back(State.bSelected ? std::move(Row) | focus : std::move(Row));
 	}

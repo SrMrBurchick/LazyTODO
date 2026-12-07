@@ -1,4 +1,5 @@
 #include "TUI/UI/Screens/Workspace/Spaces/InspectorSpace.h"
+#include "TUI/UI/Style/Theme.h"
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
 #include <type_traits>
 #include <utility>
@@ -14,12 +15,12 @@ ftxui::Element CInspectorSpace::RenderBody()
 	using namespace ftxui;
 
 	if (!Item) {
-		return text("<no selection>") | dim;
+		return TUITheme::Muted(text("<no selection>"));
 	}
 	return std::visit([this](const auto& WeakModel) -> Element {
 		const auto Model = WeakModel.lock();
 		if (!Model) {
-			return text("<unavailable>") | dim;
+			return TUITheme::Muted(text("<unavailable>"));
 		}
 
 		using TModel = typename decltype(Model)::element_type;
@@ -30,11 +31,11 @@ ftxui::Element CInspectorSpace::RenderBody()
 			Type = "Task";
 		}
 		return vbox({
-			paragraph(Path) | dim,
-			separator(),
-			text(Type) | dim,
-			paragraph(Model->Title.GetData()) | bold,
-			paragraph(Model->Description.GetData())
-		});
+			TUITheme::Muted(paragraph(Path)),
+			separator() | color(TUITheme::BORDER_DIM),
+			TUITheme::Muted(text(Type)),
+			TUITheme::Title(paragraph(Model->Title.GetData())),
+			paragraph(Model->Description.GetData()) | color(TUITheme::DESCRIPTION_FG_COLOR)
+		}) | bgcolor(TUITheme::BG_SURFACE);
 	}, Item->ViewModel);
 }

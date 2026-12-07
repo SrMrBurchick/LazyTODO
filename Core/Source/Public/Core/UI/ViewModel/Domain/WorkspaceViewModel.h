@@ -19,6 +19,10 @@ public:
 
 public:
 	TViewModelProperty<std::string> Name;
+	TViewModelProperty<std::string> ConnectionType;
+	TViewModelProperty<std::string> ConnectionState;
+	TViewModelProperty<std::string> DatabaseType;
+	TViewModelProperty<std::string> SynchronizationState;
 
 	std::vector<std::shared_ptr<CProjectViewModel>> Projects;
 	std::vector<std::shared_ptr<CTaskViewModel>> StandaloneTasks;
