@@ -2,6 +2,7 @@
 
 #include <variant>
 #include "TUI/UI/Components/ListView.h"
+#include "TUI/UI/Views/WorkspaceContentRoot.h"
 
 class CWorkspaceViewModel;
 class CProjectViewModel;
@@ -29,8 +30,10 @@ public:
 	// The source must outlive the binding.
 	void BindToSource(const CWorkspaceViewModel* Source);
 	void UnbindFromSource();
+	void SetRoot(EWorkspaceContentRoot Root);
 	void Refresh();
 	bool NavigateBack();
+	std::string GetScopePath() const;
 
 	// Borrows the current row until the list is rebuilt.
 	const SWorkspaceListEntry* GetSelectedItem() const;
@@ -42,6 +45,7 @@ private:
 	static ftxui::Element RenderItem(const TListItem<SWorkspaceListEntry>& Item, const SViewState& State);
 
 	const CWorkspaceViewModel* Workspace = nullptr;
+	EWorkspaceContentRoot ContentRoot = EWorkspaceContentRoot::Home;
 	TWorkspaceNavigationTarget CurrentTarget;
 	std::vector<TWorkspaceNavigationTarget> NavigationStack;
 	std::shared_ptr<TListView<SWorkspaceListEntry>> ListView;

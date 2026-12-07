@@ -1,0 +1,38 @@
+#pragma once
+
+#include "TUI/UI/Screens/Workspace/Panels/WorkspaceBottomPanel.h"
+#include "TUI/UI/Screens/Workspace/Panels/WorkspaceTopPanel.h"
+#include "ftxui/component/component_base.hpp"
+
+class CWorkspaceViewModel;
+class CHomeSpace;
+class CContentSpace;
+class CInspectorSpace;
+
+enum class EWorkspaceSpace {
+	Home,
+	Content,
+	Inspector
+};
+
+class CWorkspaceScreen : public ftxui::ComponentBase {
+public:
+	CWorkspaceScreen();
+
+	// The source must outlive the binding.
+	void BindToSource(const CWorkspaceViewModel* Source);
+	void UnbindFromSource();
+
+private:
+	ftxui::Element OnRender() override;
+	bool OnEvent(ftxui::Event Input) override;
+	ftxui::Component ActiveChild() override;
+	void UpdateInspector();
+
+	std::shared_ptr<CHomeSpace> Home;
+	std::shared_ptr<CContentSpace> Content;
+	std::shared_ptr<CInspectorSpace> Inspector;
+	CWorkspaceTopPanel TopPanel;
+	CWorkspaceBottomPanel BottomPanel;
+	EWorkspaceSpace ActiveSpace = EWorkspaceSpace::Home;
+};

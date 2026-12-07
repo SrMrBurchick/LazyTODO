@@ -1,7 +1,7 @@
 #include "TUI/App/UserInterface/TUIUserInterface.h"
 #include "TUI/System/Logger.h"
+#include "TUI/UI/Screens/Workspace/WorkspaceScreen.h"
 #include "TUI/UI/Views/MainMenuView.h"
-#include "TUI/UI/Views/WorkspaceListView.h"
 #include "ftxui/component/app.hpp"
 #include "ftxui/component/component.hpp"
 
@@ -19,13 +19,17 @@ CTUIUserInterface::~CTUIUserInterface()
 void CTUIUserInterface::Run(const SApplicationParams&)
 {
 	auto Screen = ftxui::App::Fullscreen();
+	enum { MainMenuScreen, WorkspaceScreen };
+	int ActiveScreen = MainMenuScreen;
 	auto MainMenu = ftxui::Make<CMainMenuView>();
-	bool bShowWorkspace = false;
+	auto Workspace = ftxui::Make<CWorkspaceScreen>();
+	auto Root = ftxui::Container::Tab({MainMenu, Workspace}, &ActiveScreen);
+
 	MainMenu->OnAction = [&](EMainMenuAction Action) {
 		switch (Action) {
 		case EMainMenuAction::Continue:
-			bShowWorkspace = true;
-			Screen.Exit();
+			Workspace->BindToSource(&Context.WorkspaceViewModel);
+			ActiveScreen = WorkspaceScreen;
 			break;
 		case EMainMenuAction::CreateNew:
 			LOG_INFO("Create New selected");
@@ -36,17 +40,11 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 		}
 	};
 	MainMenu->OnQuit = Screen.ExitLoopClosure();
-	Screen.Loop(MainMenu);
-
-	if (bShowWorkspace) {
-		auto WorkspaceList = ftxui::Make<CWorkspaceListView>();
-		WorkspaceList->BindToSource(&Context.WorkspaceViewModel);
-		Screen.Loop(ftxui::CatchEvent(WorkspaceList, [&](ftxui::Event Input) {
-			if (Input != ftxui::Event::Character('q')) {
-				return false;
-			}
-			Screen.Exit();
-			return true;
-		}));
-	}
+	Screen.Loop(ftxui::CatchEvent(Root, [&](ftxui::Event Input) {
+		if (ActiveScreen != WorkspaceScreen || Input != ftxui::Event::Character('q')) {
+			return false;
+		}
+		Screen.Exit();
+		return true;
+	}));
 }

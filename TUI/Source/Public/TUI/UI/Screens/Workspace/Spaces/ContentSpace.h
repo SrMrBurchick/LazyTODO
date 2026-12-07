@@ -1,0 +1,22 @@
+#pragma once
+
+#include "TUI/UI/Screens/Workspace/Spaces/ISpace.h"
+#include "TUI/UI/Views/WorkspaceListView.h"
+
+class CContentSpace : public ISpace {
+public:
+	CContentSpace();
+	std::function<void()> OnSelectionChanged;
+
+	void BindToSource(const CWorkspaceViewModel* Source);
+	void UnbindFromSource();
+	void SetRoot(EWorkspaceContentRoot Root);
+	const SWorkspaceListEntry* GetSelectedItem() const;
+	std::string GetScopePath() const;
+
+private:
+	const char* GetTitle() const override { return "Content"; }
+	bool OnEvent(ftxui::Event Input) override;
+
+	std::shared_ptr<CWorkspaceListView> ListView;
+};

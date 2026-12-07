@@ -30,6 +30,15 @@ void CWorkspaceListView::UnbindFromSource()
 	ListView->SetItems({});
 }
 
+void CWorkspaceListView::SetRoot(EWorkspaceContentRoot Root)
+{
+	ContentRoot = Root;
+	CurrentTarget = std::monostate{};
+	NavigationStack.clear();
+	ListView->SetItems({});
+	Refresh();
+}
+
 void CWorkspaceListView::Refresh()
 {
 	if (!Workspace) {
@@ -64,8 +73,12 @@ void CWorkspaceListView::Refresh()
 		NavigationStack.clear();
 		ListView->SetItems({});
 	}
-	Append(Workspace->Projects);
-	Append(Workspace->StandaloneTasks);
+	if (ContentRoot != EWorkspaceContentRoot::StandaloneTasks) {
+		Append(Workspace->Projects);
+	}
+	if (ContentRoot != EWorkspaceContentRoot::Projects) {
+		Append(Workspace->StandaloneTasks);
+	}
 	ListView->SetItems(std::move(Items));
 }
 
@@ -80,6 +93,28 @@ bool CWorkspaceListView::NavigateBack()
 	ListView->SetItems({});
 	Refresh();
 	return true;
+}
+
+std::string CWorkspaceListView::GetScopePath() const
+{
+	std::string Path;
+	auto Append = [&Path](const TWorkspaceNavigationTarget& Target) {
+		std::visit([&Path](const auto& Value) {
+			if constexpr (!std::is_same_v<std::decay_t<decltype(Value)>, std::monostate>) {
+				if (const auto Model = Value.lock()) {
+					if (!Path.empty()) {
+						Path += '/';
+					}
+					Path += Model->Title.GetData();
+				}
+			}
+		}, Target);
+	};
+	for (const auto& Target : NavigationStack) {
+		Append(Target);
+	}
+	Append(CurrentTarget);
+	return Path;
 }
 
 bool CWorkspaceListView::OnEvent(ftxui::Event Input)
