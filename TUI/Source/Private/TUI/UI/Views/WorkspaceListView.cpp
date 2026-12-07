@@ -1,0 +1,175 @@
+#include "TUI/UI/Views/WorkspaceListView.h"
+#include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
+#include "ftxui/component/component.hpp"
+#include <algorithm>
+#include <type_traits>
+#include <utility>
+
+CWorkspaceListView::CWorkspaceListView()
+	: ListView(ftxui::Make<TListView<SWorkspaceListEntry>>())
+{
+	ListView->SetRenderer(RenderItem);
+	ListView->OnActivated = [this](const auto&) { ActivateSelection(); };
+	Add(ListView);
+}
+
+void CWorkspaceListView::BindToSource(const CWorkspaceViewModel* Source)
+{
+	UnbindFromSource();
+	if (Source) {
+		Workspace = Source;
+		Refresh();
+	}
+}
+
+void CWorkspaceListView::UnbindFromSource()
+{
+	Workspace = nullptr;
+	CurrentTarget = std::monostate{};
+	NavigationStack.clear();
+	ListView->SetItems({});
+}
+
+void CWorkspaceListView::Refresh()
+{
+	if (!Workspace) {
+		return;
+	}
+
+	std::vector<TListItem<SWorkspaceListEntry>> Items;
+	auto Append = [&Items](const auto& Models) {
+		for (const auto& Model : Models) {
+			if (Model) {
+				Items.push_back({{std::weak_ptr(Model)}});
+			}
+		}
+	};
+
+	if (const auto* ProjectTarget = std::get_if<std::weak_ptr<CProjectViewModel>>(&CurrentTarget)) {
+		if (const auto Project = ProjectTarget->lock()) {
+			Append(Project->Tasks);
+			ListView->SetItems(std::move(Items));
+			return;
+		}
+	} else if (const auto* TaskTarget = std::get_if<std::weak_ptr<CTaskViewModel>>(&CurrentTarget)) {
+		if (const auto Task = TaskTarget->lock()) {
+			Append(Task->SubTasks);
+			ListView->SetItems(std::move(Items));
+			return;
+		}
+	}
+
+	if (!NavigationStack.empty()) {
+		CurrentTarget = std::monostate{};
+		NavigationStack.clear();
+		ListView->SetItems({});
+	}
+	Append(Workspace->Projects);
+	Append(Workspace->StandaloneTasks);
+	ListView->SetItems(std::move(Items));
+}
+
+bool CWorkspaceListView::NavigateBack()
+{
+	if (NavigationStack.empty()) {
+		return false;
+	}
+
+	CurrentTarget = NavigationStack.back();
+	NavigationStack.pop_back();
+	ListView->SetItems({});
+	Refresh();
+	return true;
+}
+
+bool CWorkspaceListView::OnEvent(ftxui::Event Input)
+{
+	using ftxui::Event;
+
+	if (!Focused()) {
+		return false;
+	}
+	if (Input == Event::Character('h') || Input == Event::ArrowLeft || Input == Event::Backspace) {
+		return NavigateBack();
+	}
+	if (Input == Event::Character('l')) {
+		Input = Event::Return;
+	}
+	return ComponentBase::OnEvent(Input);
+}
+
+const SWorkspaceListEntry* CWorkspaceListView::GetSelectedItem() const
+{
+	const auto* Item = ListView->GetSelectedItem();
+	return Item ? &Item->Data : nullptr;
+}
+
+void CWorkspaceListView::SetOnActivated(std::function<void(const SWorkspaceListEntry&)> Callback)
+{
+	OnActivated = std::move(Callback);
+}
+
+void CWorkspaceListView::ActivateSelection()
+{
+	const auto* Selected = GetSelectedItem();
+	if (!Selected) {
+		return;
+	}
+
+	const auto Entry = *Selected;
+	TWorkspaceNavigationTarget NextTarget;
+	if (const auto* Project = std::get_if<std::weak_ptr<CProjectViewModel>>(&Entry.ViewModel)) {
+		if (Project->expired()) {
+			Refresh();
+			return;
+		}
+		NextTarget = *Project;
+	} else if (const auto* TaskTarget = std::get_if<std::weak_ptr<CTaskViewModel>>(&Entry.ViewModel)) {
+		const auto Task = TaskTarget->lock();
+		if (!Task) {
+			Refresh();
+			return;
+		}
+		if (std::ranges::any_of(Task->SubTasks, [](const auto& SubTask) { return SubTask != nullptr; })) {
+			NextTarget = *TaskTarget;
+		}
+	} else if (std::get<std::weak_ptr<CSubTaskViewModel>>(Entry.ViewModel).expired()) {
+		Refresh();
+		return;
+	}
+
+	if (!std::holds_alternative<std::monostate>(NextTarget)) {
+		NavigationStack.push_back(CurrentTarget);
+		CurrentTarget = std::move(NextTarget);
+		ListView->SetItems({});
+		Refresh();
+	} else if (OnActivated) {
+		OnActivated(Entry);
+	}
+}
+
+ftxui::Element CWorkspaceListView::RenderItem(const TListItem<SWorkspaceListEntry>& Item, const SViewState& State)
+{
+	using namespace ftxui;
+
+	auto Label = std::visit([](const auto& WeakModel) -> std::string {
+		const auto Model = WeakModel.lock();
+		if (!Model) {
+			return "<unavailable>";
+		}
+		using TModel = typename decltype(Model)::element_type;
+		if constexpr (std::is_same_v<TModel, CProjectViewModel>) {
+			return "[Project] " + Model->Title.GetData();
+		} else if constexpr (std::is_same_v<TModel, CTaskViewModel>) {
+			return "[Task] " + Model->Title.GetData();
+		} else {
+			return "[SubTask] " + Model->Title.GetData();
+		}
+	}, Item.Data.ViewModel);
+
+	auto Row = text((State.bSelected ? "> " : "  ") + Label);
+	if (State.bSelected && State.bFocused) {
+		return Row | bold;
+	}
+	return Row;
+}

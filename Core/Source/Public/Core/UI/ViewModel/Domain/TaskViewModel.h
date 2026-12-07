@@ -16,6 +16,6 @@ public:
 	virtual void UnbindFromSource() override;
 	virtual std::string GetInfo() const override;
 
-private:
+public:
 	std::vector<std::shared_ptr<CSubTaskViewModel>> SubTasks;
 };
