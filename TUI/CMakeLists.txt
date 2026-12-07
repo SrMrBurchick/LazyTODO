@@ -72,3 +72,7 @@ add_compile_definitions(DEFAULT_CONFIG="LazyTODO.conf.json")
 
 include(cmake/SQL.cmake)
 target_embed_sql(LazyTODO)
+
+add_executable(LazyTODOListViewDemo EXCLUDE_FROM_ALL Demo/ListViewDemo.cpp)
+target_include_directories(LazyTODOListViewDemo PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source/Public")
+target_link_libraries(LazyTODOListViewDemo PRIVATE ftxui::ftxui)
