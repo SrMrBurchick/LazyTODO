@@ -2,14 +2,10 @@
 
 #include <string>
 #include "Core/System/Database/Types.h"
-
-enum class ENewConnectionType {
-	Local,
-	Remote
-};
+#include "Core/System/Connection/Types.h"
 
 struct SNewConnectionDraft {
-	ENewConnectionType Type = ENewConnectionType::Local;
+	EConnectionType Type = EConnectionType::Local;
 	EDatabaseType LocalDatabaseType = EDatabaseType::SQLite;
 	std::string LocalPath;
 	std::string RemoteUrl;

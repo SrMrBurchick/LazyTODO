@@ -18,16 +18,13 @@ static void ParseConnectionParams(SConnectionParams* Params, const json::value_t
 			SLocalParams LocalParams;
 			if (Object.contains(NConfigFields::PATH_FIELD)) {
 				LocalParams.Path = Object[NConfigFields::PATH_FIELD].get<std::string>();
-				Params->Params.emplace<SLocalParams>(LocalParams);
 			}
+			Params->Params.emplace<SLocalParams>(LocalParams);
 		}
 		break;
 	case EConnectionType::Remote:
 		{
-			SRemoteParams RemoteParams;
-			if (!Object.contains(NConfigFields::URL_FIELD) || !Object.contains(NConfigFields::PORT_FIELD)) {
-				return;
-			}
+			SRemoteParams RemoteParams{};
 
 			if (Object.contains(NConfigFields::URL_FIELD)) {
 				RemoteParams.URL = Object[NConfigFields::URL_FIELD].get<std::string>();
@@ -130,6 +127,13 @@ void CJSONSerrializer::Serrialize(const CConfig& Config)
 		NewConfig[NConfigFields::CONNECTIONS_FIELD].push_back(std::move(ConnectionObject));
 	}
 
+	if (Config.LastActiveConnection.IsValid()) {
+		json ConnectionObject = json::object();
+		ConnectionObject[NConfigFields::CONNECTION_FIELD] = SerializeConnectionParams(Config.LastActiveConnection.Connection);
+		ConnectionObject[NConfigFields::DATABASE_FIELD] = SerializeDatabaseConnectionParams(Config.LastActiveConnection.Database);
+		NewConfig[NConfigFields::LAST_CONNECTION_FIELD] = ConnectionObject;
+	}
+
 	std::ofstream File(DEFAULT_CONFIG);
 
 	if (!File.is_open()) {
@@ -141,6 +145,13 @@ void CJSONSerrializer::Serrialize(const CConfig& Config)
 
 void CJSONSerrializer::Deserrialize(CConfig& Config)
 {
+	Config.LastActiveConnection = {
+		.Connection = {.Type = EConnectionType::Remote, .Params = SRemoteParams{}},
+		.Database = {
+			.Type = EDatabaseType::Unknown,
+			.Params = {.Type = EConnectionType::Remote, .Params = SRemoteParams{}}
+		}
+	};
 	std::ifstream f(DEFAULT_CONFIG);
 	if (!f.is_open()) {
 		LOG_WARNING("Failed to open config!");
@@ -154,7 +165,7 @@ void CJSONSerrializer::Deserrialize(CConfig& Config)
 
 	if (Content[NConfigFields::CONNECTIONS_FIELD].is_array()) {
 		for (const auto& ConnectionItem : Content[NConfigFields::CONNECTIONS_FIELD]) {
-			SConnection Connection;
+			SConnection Connection{};
 			if (ConnectionItem.contains(NConfigFields::CONNECTION_FIELD)) {
 				ParseConnectionParams(&Connection.Connection, ConnectionItem[NConfigFields::CONNECTION_FIELD]);
 			}
@@ -171,6 +182,17 @@ void CJSONSerrializer::Deserrialize(CConfig& Config)
 			} else {
 				LOG_WARNING("Invalid connection");
 			}
+		}
+	}
+
+	if (Content.contains(NConfigFields::LAST_CONNECTION_FIELD) && Content[NConfigFields::LAST_CONNECTION_FIELD].is_object()) {
+		auto ConnectionItem = Content[NConfigFields::LAST_CONNECTION_FIELD];
+		if (ConnectionItem.contains(NConfigFields::CONNECTION_FIELD)) {
+			ParseConnectionParams(&Config.LastActiveConnection.Connection, ConnectionItem[NConfigFields::CONNECTION_FIELD]);
+		}
+
+		if (ConnectionItem.contains(NConfigFields::DATABASE_FIELD)) {
+			ParseDatabaseConnectionParams(&Config.LastActiveConnection.Database, ConnectionItem[NConfigFields::DATABASE_FIELD]);
 		}
 	}
 }

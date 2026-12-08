@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <variant>
+#include <vector>
 #include "Core/System/Database/Types.h"
 
 enum class EConnectionType {
@@ -120,3 +121,6 @@ struct SConnection {
 		return Connection.IsValid() && Database.IsValid();
 	}
 };
+
+
+using TConnectionsRef = std::reference_wrapper<const std::vector<SConnection>>;

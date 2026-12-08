@@ -109,7 +109,7 @@ TResult<void> CConnectionsManager::AddConnection(const SConnection& Connection)
 
 TResult<IConnection*> CConnectionsManager::GetActiveConnection()
 {
-	if (!ActiveConnection && !Connections.empty()) {
+	if (!ActiveConnection && HasAnyConnection()) {
 		auto Result = CreateConnectionInstance(*Connections.begin());
 		if (Result) {
 			ActiveConnection = std::move(Result.value());

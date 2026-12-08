@@ -13,10 +13,19 @@ public:
 	virtual ~CApplication();
 
 	TResult<void> Initialize();
+
+	/** Workspace Interface */
     TResult<void> AddProject(CProject& Project);
     TResult<void> AddTask(CTask& Task);
     TResult<void> AddSubTask(CSubTask& SubTask);
 	TResult<void> Delete(SEntityRef& Ref);
+	/** ~Workspace Interface */
+
+	/** Connection Interface */
+	TResult<void> AddConnection(const SConnection& NewConnection);
+	TResult<void> Connect(const SConnection& NewConnection);
+	/** ~Connection Interface */
+
 	TResult<void> Save();
 
 protected:

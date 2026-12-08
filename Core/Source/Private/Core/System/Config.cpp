@@ -35,7 +35,7 @@ TResult<void> CConfig::Load()
 	return {};
 }
 
-TResult<CConfig::TConnectionsRef> CConfig::GetConfiguredConnections() const
+TResult<TConnectionsRef> CConfig::GetConfiguredConnections() const
 {
 	if (!Serrializer) {
 		return TError(SError{
@@ -71,3 +71,7 @@ TResult<void> CConfig::SetConnections(const std::vector<SConnection>& NewConnect
 	return {};
 }
 
+void CConfig::SetActiveConnection(const SConnection& Connection)
+{
+	LastActiveConnection = Connection;
+}

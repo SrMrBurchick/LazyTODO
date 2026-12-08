@@ -37,7 +37,7 @@ ftxui::Element CConnectionOverviewPopUpView::Render() const
 		});
 	};
 
-	const bool bLocal = Draft.Type == ENewConnectionType::Local;
+	const bool bLocal = Draft.Type == EConnectionType::Local;
 	Elements Rows{
 		TUITheme::Title(text("LazyTODO TUI")) | hcenter,
 		Row("Type:", bLocal ? "Local" : "Remote")

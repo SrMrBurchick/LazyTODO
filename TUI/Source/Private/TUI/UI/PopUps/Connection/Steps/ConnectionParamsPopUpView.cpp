@@ -11,7 +11,7 @@ CConnectionParamsPopUpView::CConnectionParamsPopUpView(SNewConnectionDraft& NewD
 		  .Label = "Type:",
 		  .Items = {"Local", "Remote"},
 		  .LabelWidth = 12,
-		  .SelectedIndex = Draft.Type == ENewConnectionType::Local ? 0 : 1,
+		  .SelectedIndex = Draft.Type == EConnectionType::Local ? 0 : 1,
 		  .OnSelectionChanged = [this](int) { Error.clear(); }
 	  }),
 	  LocalView(Draft.LocalPath),
@@ -93,7 +93,7 @@ bool CConnectionParamsPopUpView::SaveParameters()
 		return false;
 	}
 
-	Draft.Type = IsLocal() ? ENewConnectionType::Local : ENewConnectionType::Remote;
+	Draft.Type = IsLocal() ? EConnectionType::Local : EConnectionType::Remote;
 	Draft.LocalDatabaseType = LocalView.GetDatabaseType();
 	Draft.LocalPath = Path;
 	Draft.RemoteUrl = Url;

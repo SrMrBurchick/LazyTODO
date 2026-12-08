@@ -18,6 +18,8 @@ public:
 	TResult<void> AddConnection(const SConnection& Connection);
 	TResult<IConnection*> GetActiveConnection();
 	TResult<void> RemoveConnection(const SConnection& Connection);
+
+	const inline bool HasAnyConnection() const { return !Connections.empty(); }
 	
 private:
 	TResult<std::unique_ptr<IConnection>> CreateConnectionInstance(const SConnection& Connection);

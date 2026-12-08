@@ -6,12 +6,15 @@
 
 enum class EMainMenuAction {
 	Continue,
+	Open,
 	CreateNew,
 	Import
 };
 
 class CMainMenuView : public ftxui::ComponentBase {
 public:
+	void RefreshItems(bool bHasLastActiveConnection);
+
 	std::function<void(EMainMenuAction)> OnAction;
 	std::function<void()> OnQuit;
 
@@ -21,4 +24,5 @@ private:
 	bool Focusable() const override { return true; }
 
 	std::size_t SelectedIndex = 0;
+	bool bShowContinue = false;
 };

@@ -54,28 +54,12 @@ void CTUIApplication::Run(int argc, char* argv[])
 {
 	auto Params = ParseArgs(argc, argv);
 
-	SConnection DefaultConnection;
-	DefaultConnection.Connection.Type = EConnectionType::Local;
-	DefaultConnection.Database.Type = EDatabaseType::SQLite;
-	DefaultConnection.Database.Params.Type = EConnectionType::Local;
-	SLocalParams LocalParams;
-	LocalParams.Path = DEFAULT_DATABASE;
-	DefaultConnection.Database.Params.Params.emplace<SLocalParams>(LocalParams);
-	auto Result = ConnectionsManager.GetActiveConnection();
-	if (!Result) {
-		LOG_CRITICAL("Failed to create database connection: %s", Result.error().Message.c_str());
-		return;
-	}
-
-	if (!Result.value()->Connect()) {
-		LOG_CRITICAL("Failed to connect to database");
-		return;
-	}
-
-	auto LoadingResult = Result.value()->LoadWorkspace(Workspace);
-	if (!LoadingResult) {
-		LOG_CRITICAL("Failed to load workspace: %s", LoadingResult.error().Message.c_str());
-		return;
+	if (Config.LastActiveConnection.IsValid()) {
+		auto Result = Connect(Config.LastActiveConnection);
+		if (!Result) {
+			LOG_CRITICAL("Failed to create database connection: %s", Result.error().Message.c_str());
+			return;
+		}
 	}
 
 	CWorkspaceViewModel WorkspaceViewModel;
@@ -89,7 +73,7 @@ void CTUIApplication::Run(int argc, char* argv[])
 	switch(Params.Mode) {
 	case EAppMode::TUI:
 		Logger::SetLogType(ELogType::File, "LazyTODO.log");
-		UserInterface = std::make_unique<CTUIUserInterface>(Context);
+		UserInterface = std::make_unique<CTUIUserInterface>(Context, Config);
 		break;
 	case EAppMode::CLI:
 	default:

@@ -10,6 +10,7 @@
 namespace NConfigFields {
 	inline constexpr const char* CONNECTIONS_FIELD = "Connections";
 	inline constexpr const char* CONNECTION_FIELD = "Connection";
+	inline constexpr const char* LAST_CONNECTION_FIELD = "LastConnection";
 	inline constexpr const char* DATABASE_FIELD = "Database";
 	inline constexpr const char* PATH_FIELD = "Path";
 	inline constexpr const char* PORT_FIELD = "Port";
@@ -28,15 +29,17 @@ public:
 
 	TResult<void> Save();
 	TResult<void> Load();
-
-	using TConnectionsRef = std::reference_wrapper<const std::vector<SConnection>>;
 	TResult<TConnectionsRef> GetConfiguredConnections() const;
 	TResult<void> AddNewConnection(const SConnection& Connection);
+	void SetActiveConnection(const SConnection& Connection);
 
 public:
 	/** Serrializer API */
 	TResult<void> SetConnections(const std::vector<SConnection>& NewConnections);
 	/** ~Serrializer API */
+
+public:
+	SConnection LastActiveConnection;
 
 private:
 	std::vector<SConnection> Connections;

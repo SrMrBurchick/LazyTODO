@@ -66,5 +66,5 @@ void CNewConnectionFlow::ShowOverview(const TDraft& Draft)
 bool CNewConnectionFlow::ShouldShowSecurityStep(const SNewConnectionDraft& Draft) const
 {
 	// Temporary UI rule to exercise both paths through the flow.
-	return Draft.Type == ENewConnectionType::Remote;
+	return Draft.Type == EConnectionType::Remote;
 }

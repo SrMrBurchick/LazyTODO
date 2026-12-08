@@ -1,4 +1,5 @@
 #include "Core/App/Application.h"
+#include <format>
 
 CApplication::CApplication()
 {
@@ -7,7 +8,7 @@ CApplication::CApplication()
 
 CApplication::~CApplication()
 {
-	
+	auto _ = Save();
 }
 
 TResult<void> CApplication::AddProject(CProject& Project)
@@ -163,6 +164,7 @@ TResult<void> CApplication::Initialize()
 
 TResult<void> CApplication::Save()
 {
+	auto ConfigResult = Config.Save();
 	auto ActiveConnection = ConnectionsManager.GetActiveConnection();
 	if (!ActiveConnection) {
 		return TError(SError{
@@ -172,4 +174,40 @@ TResult<void> CApplication::Save()
 	}
 
 	return SavingComponent.SaveChanges(Workspace, ActiveConnection.value());
+}
+
+
+TResult<void> CApplication::AddConnection(const SConnection& NewConnection)
+{
+	auto Result = ConnectionsManager.AddConnection(NewConnection);
+	if (!Result) {
+		return Result;
+	}
+
+	Result = Config.AddNewConnection(NewConnection);
+	if (!Result) {
+		return Result;
+	}
+	
+	return {};
+}
+
+TResult<void> CApplication::Connect(const SConnection& NewConnection)
+{
+	auto ConnectionResult = ConnectionsManager.Connect(NewConnection);
+	if (!ConnectionResult || !ConnectionResult.value()) {
+		return TError(SError {
+			.Code = EErrorCode::ConnectionFailed,
+			.Message = std::format("Failed to connect! {}", ConnectionResult.error().Message)
+		});
+	}
+
+	auto Result = ConnectionResult.value()->LoadWorkspace(Workspace);
+	if (!Result) {
+		return Result;
+	}
+
+	Config.LastActiveConnection = NewConnection;
+
+	return {};
 }
