@@ -79,6 +79,10 @@ bool CWorkspaceScreen::OnEvent(ftxui::Event Input)
 	if (!Focused()) {
 		return false;
 	}
+	if (Input == Event::Character('p') && OnNewConnectionRequested) {
+		OnNewConnectionRequested();
+		return true;
+	}
 	const bool bForward = Input == Event::Tab || Input == Event::ArrowRight;
 	const bool bBackward = Input == Event::TabReverse || Input == Event::ArrowLeft;
 	if (bForward || bBackward) {

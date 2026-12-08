@@ -1,5 +1,7 @@
 #include "TUI/App/UserInterface/TUIUserInterface.h"
 #include "TUI/System/Logger.h"
+#include "TUI/UI/PopUps/Base/PopUp.h"
+#include "TUI/UI/PopUps/Connection/Flow/NewConnectionFlow.h"
 #include "TUI/UI/Screens/Workspace/WorkspaceScreen.h"
 #include "TUI/UI/Views/MainMenuView.h"
 #include "ftxui/component/app.hpp"
@@ -24,6 +26,10 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 	auto MainMenu = ftxui::Make<CMainMenuView>();
 	auto Workspace = ftxui::Make<CWorkspaceScreen>();
 	auto Root = ftxui::Container::Tab({MainMenu, Workspace}, &ActiveScreen);
+	auto PopUp = ftxui::Make<CPopUp>(Root);
+	CNewConnectionFlow NewConnectionFlow(*PopUp);
+
+	Workspace->OnNewConnectionRequested = [&] { NewConnectionFlow.Start(); };
 
 	MainMenu->OnAction = [&](EMainMenuAction Action) {
 		switch (Action) {
@@ -32,7 +38,7 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 			ActiveScreen = WorkspaceScreen;
 			break;
 		case EMainMenuAction::CreateNew:
-			LOG_INFO("Create New selected");
+			NewConnectionFlow.Start();
 			break;
 		case EMainMenuAction::Import:
 			LOG_INFO("Import selected");
@@ -40,11 +46,12 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 		}
 	};
 	MainMenu->OnQuit = Screen.ExitLoopClosure();
-	Screen.Loop(ftxui::CatchEvent(Root, [&](ftxui::Event Input) {
-		if (ActiveScreen != WorkspaceScreen || Input != ftxui::Event::Character('q')) {
+	Screen.Loop(ftxui::CatchEvent(PopUp, [&](ftxui::Event Input) {
+		if (ActiveScreen != WorkspaceScreen || PopUp->IsOpen() || Input != ftxui::Event::Character('q')) {
 			return false;
 		}
 		Screen.Exit();
 		return true;
 	}));
+	NewConnectionFlow.Cancel();
 }

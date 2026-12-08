@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include "TUI/UI/Screens/Workspace/Panels/WorkspaceBottomPanel.h"
 #include "TUI/UI/Screens/Workspace/Panels/WorkspaceTopPanel.h"
 #include "ftxui/component/component_base.hpp"
@@ -18,6 +19,7 @@ enum class EWorkspaceSpace {
 class CWorkspaceScreen : public ftxui::ComponentBase {
 public:
 	CWorkspaceScreen();
+	std::function<void()> OnNewConnectionRequested;
 
 	// The source must outlive the binding.
 	void BindToSource(const CWorkspaceViewModel* Source);

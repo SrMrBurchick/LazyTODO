@@ -46,7 +46,7 @@ static inline const char* ConnectionStateToString(EConnectionState State)
 	}
 }
 
-inline const char* SynchronizationStateToString(ESynchronizationState State)
+static inline const char* SynchronizationStateToString(ESynchronizationState State)
 {
 	switch (State) {
 	case ESynchronizationState::Synchronized:
