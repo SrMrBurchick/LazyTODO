@@ -53,10 +53,10 @@ TResult<std::unique_ptr<IConnection>> CConnectionsManager::CreateConnectionInsta
 
 TResult<IConnection*> CConnectionsManager::Connect(const SConnection& Connection)
 {
-	if (ActiveConnection.get() != nullptr) {
+	if (ActiveConnection) {
 		auto Result = ActiveConnection->Disconnect();
 		if (!Result) {
-			return std::unexpected(SError {
+			return TError(SError {
 				.Code = EErrorCode::ConnectionFailed,
 				.Message = std::format("Failed to disconnect. {}", Result.error().Message)
 			});
@@ -65,7 +65,7 @@ TResult<IConnection*> CConnectionsManager::Connect(const SConnection& Connection
 
 	auto Result = AddConnection(Connection);
 	if (!Result && Result.error().Code != EErrorCode::AlreadyExists) {
-		return std::unexpected(SError {
+		return TError(SError {
 			.Code = EErrorCode::ConnectionFailed,
 			.Message = std::format("Failed to add new connection. {}", Result.error().Message)
 		});
@@ -79,14 +79,18 @@ TResult<IConnection*> CConnectionsManager::Connect(const SConnection& Connection
 	ActiveConnection = std::move(CreationResult.value());
 	
 	if (!ActiveConnection) {
-		return std::unexpected(SError {
+		return TError(SError {
 			.Code = EErrorCode::ConnectionFailed,
 			.Message = "Uknown connection"
 		});
 	}
 
-	if (!ActiveConnection->Connect()) {
-		return nullptr;
+	auto ConnectionResult = ActiveConnection->Connect();
+	if (!ConnectionResult) {
+		return TError(SError {
+			.Code = EErrorCode::ConnectionFailed,
+			.Message = std::format("Failed to connect. {}", ConnectionResult.error().Message)
+		});
 	}
 
 	return ActiveConnection.get();

@@ -10,8 +10,9 @@
 class IDatabase {
 public:
 	virtual ~IDatabase() {}
-	virtual bool Connect(const SDatabaseConnectionParams& Params) = 0;
-	virtual void Disconnect() = 0;
+	virtual TResult<void> Connect(const SDatabaseConnectionParams& Params) = 0;
+	virtual bool IsConnectedTo(const SDatabaseConnectionParams& Params) const = 0;
+	virtual TResult<void> Disconnect() = 0;
 
 	/** App */
 	virtual CProject GetProject(int Id) const = 0;

@@ -10,6 +10,11 @@ void CInspectorSpace::SetItem(const SWorkspaceListEntry* Entry, std::string NewP
 	Path = std::move(NewPath);
 }
 
+void CInspectorSpace::Refresh()
+{
+	
+}
+
 ftxui::Element CInspectorSpace::RenderBody()
 {
 	using namespace ftxui;

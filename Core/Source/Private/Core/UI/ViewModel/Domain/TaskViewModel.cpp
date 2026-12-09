@@ -5,7 +5,7 @@
 
 CTaskViewModel::~CTaskViewModel()
 {
-	UnbindFromSource();
+	SubTasks.clear();
 }
 
 void CTaskViewModel::BindToSource(std::weak_ptr<CEntity> InSource)

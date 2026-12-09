@@ -28,5 +28,8 @@ public:
 	std::vector<std::shared_ptr<CTaskViewModel>> StandaloneTasks;
 
 private:
+	void InitWorkspace();
+
+private:
 	CWorkspace* Workspace = nullptr;
 };

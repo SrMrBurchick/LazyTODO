@@ -22,6 +22,12 @@ void CContentSpace::SetRoot(EWorkspaceContentRoot Root)
 	ListView->SetRoot(Root);
 }
 
+
+void CContentSpace::Refresh()
+{
+	ListView->Refresh();
+}
+
 const SWorkspaceListEntry* CContentSpace::GetSelectedItem() const
 {
 	return ListView->GetSelectedItem();

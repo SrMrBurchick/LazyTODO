@@ -28,6 +28,10 @@ EWorkspaceContentRoot CHomeSpace::GetSelectedRoot() const
 	return ListView->GetSelectedItem()->Data;
 }
 
+void CHomeSpace::Refresh()
+{
+}
+
 const char* CHomeSpace::GetRootLabel(EWorkspaceContentRoot Root)
 {
 	switch (Root) {

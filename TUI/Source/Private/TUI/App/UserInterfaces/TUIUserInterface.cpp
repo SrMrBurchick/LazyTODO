@@ -57,6 +57,8 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 				NewConnection.Connection.Params.emplace<SRemoteParams>(Params);
 			}
 			break;
+		default:
+			break;
 		}
 
 		auto Result = ContextRef.Application.AddConnection(NewConnection);
@@ -73,20 +75,36 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 		}
 	};
 
-	OnConnectionSelected = [ContextRef](const SConnection& Connection) {
+	OnConnectionSelected = [&ActiveScreen, &Workspace, ContextRef](const SConnection& Connection) {
 		auto Result = ContextRef.Application.Connect(Connection);
 		if (!Result) {
-			LOG_WARNING("Failed to connect");
+			LOG_WARNING("Failed to connect: %s", Result.error().Message.c_str());
+			return;
 		}
+
+
+		Result = ContextRef.Application.LoadActiveConnectionWorkspace();
+		if (!Result) {
+			LOG_WARNING("Failed to load workspace: %s", Result.error().Message.c_str());
+			return;
+		}
+		
+		Workspace->Refresh();
+		ActiveScreen = WorkspaceScreen;
 	};
 
 	Workspace->OnNewConnectionRequested = [&] { NewConnectionFlow.Start(); };
+	Workspace->BindToSource(&Context.WorkspaceViewModel);
 
 	MainMenu->OnAction = [&](EMainMenuAction Action) {
 		switch (Action) {
 		case EMainMenuAction::Continue:
-			Workspace->BindToSource(&Context.WorkspaceViewModel);
-			ActiveScreen = WorkspaceScreen;
+			if (auto Result = ContextRef.Application.LoadActiveConnectionWorkspace()) {
+				Workspace->Refresh();
+				ActiveScreen = WorkspaceScreen;
+			} else {
+				LOG_WARNING("Failed to load workspace: %s", Result.error().Message.c_str());
+			} 
 			break;
 		case EMainMenuAction::Open: {
 			const auto Configured = Config.GetConfiguredConnections();
@@ -111,14 +129,22 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 			break;
 		}
 	};
-	NewConnectionFlow.OnConfirmed = {};
 	MainMenu->OnQuit = Screen.ExitLoopClosure();
 	Screen.Loop(ftxui::CatchEvent(PopUp, [&](ftxui::Event Input) {
-		if (ActiveScreen != WorkspaceScreen || PopUp->IsOpen() || Input != ftxui::Event::Character('q')) {
+		if (ActiveScreen != WorkspaceScreen || PopUp->IsOpen()) {
+			return false;
+		}
+		if (Input == ftxui::Event::Escape) {
+			MainMenu->RefreshItems(Config.LastActiveConnection.IsValid());
+			ActiveScreen = MainMenuScreen;
+			return true;
+		}
+		if (Input != ftxui::Event::Character('q')) {
 			return false;
 		}
 		Screen.Exit();
 		return true;
 	}));
+	NewConnectionFlow.OnConfirmed = {};
 	NewConnectionFlow.Cancel();
 }

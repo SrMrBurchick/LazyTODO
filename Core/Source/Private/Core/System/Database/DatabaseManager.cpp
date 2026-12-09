@@ -1,4 +1,6 @@
 #include "Core/System/Database/DatabaseManager.h"
+#include <format>
+#include <algorithm>
 
 CDatabaseManager::~CDatabaseManager() {
 	Deinitialize();
@@ -23,41 +25,62 @@ TResult<std::weak_ptr<IDatabase>> CDatabaseManager::CreateNewConnection(EDatabas
     auto FactoryIt = Factories.find(Type);
 
     if (FactoryIt == Factories.end()) {
-        return std::unexpected(SError{
+        return TError(SError{
             .Code = EErrorCode::DatabaseError,
             .Message = "Database type is not registered"
         });
     }
 
-    if (Connections.contains(Type)) {
-        return std::unexpected(SError{
+    auto ExistingIt = Connections.find(Type);
+
+    // Already connected to exactly this database.
+    if (ExistingIt != Connections.end() &&
+        ExistingIt->second->IsConnectedTo(Params)) {
+        return std::weak_ptr<IDatabase>{ExistingIt->second};
+    }
+
+    auto CreationResult = FactoryIt->second();
+
+    if (!CreationResult) {
+        return TError(CreationResult.error());
+    }
+
+    auto NewDatabase = CreationResult.value();
+
+	auto ConnectionResult = NewDatabase->Connect(Params);
+    if (!ConnectionResult) {
+        return TError(SError{
             .Code = EErrorCode::DatabaseError,
-            .Message = "Database connection already exists"
+            .Message = std::format("Failed to connect to database: {}", ConnectionResult.error().Message)
         });
     }
 
-    auto Database = FactoryIt->second();
-
-    if (!Database.value()->Connect(Params)) {
-        return std::unexpected(SError{
-            .Code = EErrorCode::DatabaseError,
-            .Message = "Failed to connect to database"
-        });
+    // New database is already successfully connected.
+    // Now old instance of the same type can safely be replaced.
+    if (ExistingIt != Connections.end()) {
+        ExistingIt->second->Disconnect();
     }
 
-    Connections.emplace(Type, Database.value());
+    Connections.insert_or_assign(Type, NewDatabase);
 
-    return std::weak_ptr<IDatabase>{Database.value()};
-}
+    return std::weak_ptr<IDatabase>{NewDatabase};}
 
 TResult<void> CDatabaseManager::CloseConnection(EDatabaseType Type)
 {
-	if (Connections.contains(Type)) {
-		Connections[Type]->Disconnect();
-	}
+    auto It = Connections.find(Type);
 
-	return {};
-}
+    if (It == Connections.end()) {
+        return {};
+    }
+
+    auto Result = It->second->Disconnect();
+    if (!Result) {
+        return TError(Result.error());
+    }
+
+    Connections.erase(It);
+
+    return {};}
 
 TResult<std::weak_ptr<IDatabase>> CDatabaseManager::GetConnection(EDatabaseType Type) const
 {

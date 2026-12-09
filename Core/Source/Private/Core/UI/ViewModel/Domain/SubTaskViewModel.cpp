@@ -3,7 +3,6 @@
 
 CSubTaskViewModel::~CSubTaskViewModel()
 {
-	UnbindFromSource();
 }
 
 void CSubTaskViewModel::BindToSource(std::weak_ptr<CEntity> InSource)

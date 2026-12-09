@@ -15,6 +15,19 @@ CWorkspace::~CWorkspace()
 	}
 }
 
+void CWorkspace::Clear()
+{
+	Projects.clear();
+	StandaloneTasks.clear();
+}
+
+void CWorkspace::Reset()
+{
+	if (OnReset) {
+		OnReset();
+	}
+}
+
 TResult<std::shared_ptr<CSubTask>> CWorkspace::FindSubTask(int Id)
 {
 	for (const auto& Project : Projects) {

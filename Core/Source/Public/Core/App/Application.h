@@ -19,6 +19,8 @@ public:
     TResult<void> AddTask(CTask& Task);
     TResult<void> AddSubTask(CSubTask& SubTask);
 	TResult<void> Delete(SEntityRef& Ref);
+
+	TResult<void> LoadActiveConnectionWorkspace();
 	/** ~Workspace Interface */
 
 	/** Connection Interface */

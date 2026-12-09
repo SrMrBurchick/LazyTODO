@@ -5,7 +5,7 @@
 
 CProjectViewModel::~CProjectViewModel()
 {
-	UnbindFromSource();
+	Tasks.clear();
 }
 
 void CProjectViewModel::BindToSource(std::weak_ptr<CEntity> InSource)

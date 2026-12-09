@@ -7,6 +7,7 @@
 class CInspectorSpace : public ISpace {
 public:
 	void SetItem(const SWorkspaceListEntry* Entry, std::string Path);
+	virtual void Refresh() override;
 
 private:
 	const char* GetTitle() const override { return "Inspect"; }

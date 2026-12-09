@@ -173,6 +173,10 @@ TResult<void> CApplication::Save()
 		});
 	}
 
+	if (!ActiveConnection.value()) {
+		return {};
+	}
+
 	return SavingComponent.SaveChanges(Workspace, ActiveConnection.value());
 }
 
@@ -195,19 +199,38 @@ TResult<void> CApplication::AddConnection(const SConnection& NewConnection)
 TResult<void> CApplication::Connect(const SConnection& NewConnection)
 {
 	auto ConnectionResult = ConnectionsManager.Connect(NewConnection);
-	if (!ConnectionResult || !ConnectionResult.value()) {
+	if (!ConnectionResult) {
 		return TError(SError {
 			.Code = EErrorCode::ConnectionFailed,
 			.Message = std::format("Failed to connect! {}", ConnectionResult.error().Message)
 		});
 	}
 
-	auto Result = ConnectionResult.value()->LoadWorkspace(Workspace);
-	if (!Result) {
-		return Result;
+	if (!ConnectionResult.value()) {
+		return TError(SError {
+			.Code = EErrorCode::ConnectionFailed,
+			.Message = "Failed to create connection"
+		});
 	}
 
 	Config.LastActiveConnection = NewConnection;
 
 	return {};
+}
+
+TResult<void> CApplication::LoadActiveConnectionWorkspace()
+{
+	auto ConnectionResult = ConnectionsManager.GetActiveConnection();
+	if (!ConnectionResult) {
+		return TError(ConnectionResult.error());
+	}
+
+	if (!ConnectionResult.value()) {
+		return TError(SError {
+			.Code = EErrorCode::InvalidData,
+			.Message = "Invalid connection"
+		});
+	}
+
+	return ConnectionResult.value()->LoadWorkspace(Workspace);
 }

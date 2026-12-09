@@ -8,6 +8,7 @@
 class CWorkspace {
 public:	
 	using FOnBeginDestroyDelegate = std::function<void()>;
+	using FOnResetDelegate = std::function<void()>;
 	using FOnProjectAddedDelegate = std::function<void(std::weak_ptr<CProject>)>;
 	using FOnProjectRemovedDelegate = std::function<void(std::weak_ptr<CProject>)>;
 
@@ -23,12 +24,17 @@ public:
 	TResult<void> LoadProjects(const std::vector<CProject>& Projects);
 	TResult<void> LoadTasks(const std::vector<CTask>& Tasks);
 	TResult<void> LoadSubTasks(const std::vector<CSubTask>& SubTasks);
+
+	void Clear();
+	void Reset();
+
 public:
 	FOnBeginDestroyDelegate OnBeginDestroy;
 	CProject::FOnTaskAddedDelegate OnStandaloneTaskAdded;
 	CProject::FOnTaskRemovedDelegate OnStandaloneTaskRemoved;
 	FOnProjectAddedDelegate OnProjectAdded;
 	FOnProjectRemovedDelegate OnProjectRemoved;
+	FOnResetDelegate OnReset;
 
 protected:
 	TResult<std::shared_ptr<CTask>> FindTask(int Id);

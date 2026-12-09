@@ -2,29 +2,94 @@
 #include "TUI/System/Logger.h"
 #include "SQLQueries.hpp"
 
-bool CSQLiteDatabase::Connect(const SDatabaseConnectionParams& Params)
+
+bool CSQLiteDatabase::IsConnectedTo(const SDatabaseConnectionParams& Params) const
+{
+	return ConnectionParams == Params;
+}
+
+TResult<void> CSQLiteDatabase::InitializeSchema()
+{
+    char* ErrorMessage = nullptr;
+
+    const auto& TablesSchema = SQL::Scripts::Sqlite::Definitions::Tables;
+    if (sqlite3_exec(Connection, TablesSchema.data(), nullptr, nullptr, &ErrorMessage) != SQLITE_OK) {
+        std::string Error = ErrorMessage ? ErrorMessage : sqlite3_errmsg(Connection);
+        if (ErrorMessage) {
+            sqlite3_free(ErrorMessage);
+        }
+
+        return TError(SError{
+            .Code = EErrorCode::DatabaseError,
+            .Message = std::format(
+                "Failed to initialize database tables schema. {}",
+                Error
+            )
+        });
+    }
+
+	const auto& ViewsSchema = SQL::Scripts::Sqlite::Definitions::Views;
+    if (sqlite3_exec(Connection, ViewsSchema.data(), nullptr, nullptr, &ErrorMessage) != SQLITE_OK) {
+        std::string Error = ErrorMessage ? ErrorMessage : sqlite3_errmsg(Connection);
+        if (ErrorMessage) {
+            sqlite3_free(ErrorMessage);
+        }
+
+        return TError(SError{
+            .Code = EErrorCode::DatabaseError,
+            .Message = std::format(
+                "Failed to initialize database views schema. {}",
+                Error
+            )
+        });
+    }
+
+	return {};
+}
+
+TResult<void> CSQLiteDatabase::Connect(const SDatabaseConnectionParams& Params)
 {
 	if (Params.Params.Type == EConnectionType::Remote) {
-		return false;
+		return TError(SError{
+			.Code = EErrorCode::InvalidData,
+			.Message = "Wrong connection type"
+		});
 	}
 
 	auto LocalParams = std::get<SLocalParams>(Params.Params.Params);
-
 	if (sqlite3_open(LocalParams.Path.c_str(), &Connection) != SQLITE_OK) {
-		LOG_CRITICAL("Faield to open SQLITE database. Reason: %s", sqlite3_errmsg(Connection));
-		return false;
+		std::string Error = sqlite3_errmsg(Connection);
+		LOG_CRITICAL("Faield to open SQLITE database. Reason: %s", Error.c_str());
+		return TError(SError{
+			.Code = EErrorCode::DatabaseError,
+			.Message = Error
+		});
 	}
 
-	return true;
+	auto Result = InitializeSchema();
+	if (!Result) {
+		return Result;
+	}
+
+	ConnectionParams = Params;
+
+	return {};
 }
 
-void CSQLiteDatabase::Disconnect()
+TResult<void> CSQLiteDatabase::Disconnect()
 {
 	if (!Connection) {
 		if (sqlite3_close(Connection) != SQLITE_OK) {
-			LOG_CRITICAL("Failed to close sqlite connection. Reason: %s", sqlite3_errmsg(Connection));
+			std::string Error = sqlite3_errmsg(Connection);
+			LOG_CRITICAL("Failed to close sqlite connection. Reason: %s", Error.c_str());
+			return TError(SError{
+				.Code = EErrorCode::DatabaseError,
+				.Message = Error
+			});
 		}
 	}
+
+	return {};
 }
 
 CSQLiteDatabase::~CSQLiteDatabase()

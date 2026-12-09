@@ -11,6 +11,7 @@ public:
 
 	EWorkspaceContentRoot GetSelectedRoot() const;
 	static const char* GetRootLabel(EWorkspaceContentRoot Root);
+	virtual void Refresh() override;
 
 private:
 	const char* GetTitle() const override { return "Spaces"; }

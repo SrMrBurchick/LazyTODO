@@ -30,6 +30,14 @@ void CWorkspaceScreen::BindToSource(const CWorkspaceViewModel* Source)
 	UpdateInspector();
 }
 
+
+void CWorkspaceScreen::Refresh()
+{
+	Home->Refresh();
+	Content->Refresh();
+	Inspector->Refresh();
+}
+
 void CWorkspaceScreen::UnbindFromSource()
 {
 	Content->UnbindFromSource();

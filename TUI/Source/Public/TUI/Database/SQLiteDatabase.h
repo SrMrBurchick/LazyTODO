@@ -7,8 +7,9 @@
 class CSQLiteDatabase : public IDatabase {
 public:
 	/** IDatabse interface */
-	virtual bool Connect(const SDatabaseConnectionParams& Params) override;
-	virtual void Disconnect() override;
+	virtual TResult<void> Connect(const SDatabaseConnectionParams& Params) override;
+	virtual bool IsConnectedTo(const SDatabaseConnectionParams& Params) const override;
+	virtual TResult<void> Disconnect() override;
 
 	virtual std::vector<CProject> GetProjects() const override;
 	virtual std::vector<CTask> GetStandaloneTasks() const override;
@@ -36,8 +37,11 @@ protected:
 	static CTask ParseTask(sqlite3_stmt* Statement);
 	static CSubTask ParseSubTask(sqlite3_stmt* Statement);
 
+	TResult<void> InitializeSchema();
+
 private:
 	sqlite3* Connection = nullptr;
+	SDatabaseConnectionParams ConnectionParams;
 
 public:
 	static constexpr EDatabaseType Type = EDatabaseType::SQLite;

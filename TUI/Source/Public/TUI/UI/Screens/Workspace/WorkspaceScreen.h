@@ -24,6 +24,7 @@ public:
 	// The source must outlive the binding.
 	void BindToSource(const CWorkspaceViewModel* Source);
 	void UnbindFromSource();
+	void Refresh();
 
 private:
 	ftxui::Element OnRender() override;

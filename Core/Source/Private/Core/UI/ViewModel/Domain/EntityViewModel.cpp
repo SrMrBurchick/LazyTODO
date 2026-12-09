@@ -3,20 +3,16 @@
 
 CEntityViewModel::~CEntityViewModel()
 {
-	UnbindFromSource();
 }
 
 void CEntityViewModel::BindToSource(std::weak_ptr<CEntity> InSource)
 {
-	if (Source.lock()) {
+	if (!Source.expired()) {
 		UnbindFromSource();
 	}
 
     Source = InSource;
 	auto SourcePtr = Source.lock();
-	SourcePtr->OnBeginDestroy = [this]() {
-		UnbindFromSource();
-	};
 
 	Title.SetData(SourcePtr->Name);
 	Description.SetData(SourcePtr->Description);
@@ -71,8 +67,10 @@ void CEntityViewModel::BindToSource(std::weak_ptr<CEntity> InSource)
 
 void CEntityViewModel::UnbindFromSource()
 {
-	auto SourcePtr = Source.lock();
-	SourcePtr->OnBeginDestroy = {};
+	if (!Source.expired()) {
+		auto SourcePtr = Source.lock();
+		SourcePtr->OnBeginDestroy = {};
+	}
 	Title.Unbind();
 	Description.Unbind();
 	State.Unbind();

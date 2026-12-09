@@ -14,6 +14,8 @@ public:
 	const SWorkspaceListEntry* GetSelectedItem() const;
 	std::string GetScopePath() const;
 
+	virtual void Refresh() override;
+
 private:
 	const char* GetTitle() const override { return "Content"; }
 	bool OnEvent(ftxui::Event Input) override;

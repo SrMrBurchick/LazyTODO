@@ -4,7 +4,8 @@
 
 CWorkspaceViewModel::~CWorkspaceViewModel()
 {
-	UnbindFromSource();
+	Projects.clear();
+	StandaloneTasks.clear();
 }
 
 void CWorkspaceViewModel::BindToSource(CWorkspace* Source)
@@ -20,6 +21,12 @@ void CWorkspaceViewModel::BindToSource(CWorkspace* Source)
 	ConnectionState.BindGetter([&]() -> std::string {
 		return ConnectionStateToString(Workspace->ActiveConectionState);
 	});
+
+	Workspace->OnReset = [this]() {
+		Projects.clear();
+		StandaloneTasks.clear();
+		InitWorkspace();
+	};
 
 	Workspace->OnProjectAdded = [this](std::weak_ptr<CProject> Project) {
 		auto It = std::ranges::find_if(Projects, [&Project](const std::shared_ptr<CProjectViewModel>& Elem) {
@@ -96,17 +103,7 @@ void CWorkspaceViewModel::BindToSource(CWorkspace* Source)
 	Projects.clear();
 	StandaloneTasks.clear();
 
-	for (const auto& Project : Workspace->Projects) {
-		auto NewVM = std::make_shared<CProjectViewModel>();
-		NewVM->BindToSource(Project);
-		Projects.push_back(NewVM);
-	}
-
-	for (const auto& Task : Workspace->StandaloneTasks) {
-		auto NewVM = std::make_shared<CTaskViewModel>();
-		NewVM->BindToSource(Task);
-		StandaloneTasks.push_back(NewVM);
-	}
+	InitWorkspace();
 }
 
 void CWorkspaceViewModel::UnbindFromSource()
@@ -118,6 +115,7 @@ void CWorkspaceViewModel::UnbindFromSource()
 		Workspace->OnProjectRemoved = {};
 		Workspace->OnStandaloneTaskAdded = {};
 		Workspace->OnStandaloneTaskRemoved = {};
+		Workspace->OnReset = {};
 		Workspace = nullptr;
 	}
 
@@ -131,4 +129,19 @@ void CWorkspaceViewModel::UnbindFromSource()
 
 	Projects.clear();
 	StandaloneTasks.clear();
+}
+
+void CWorkspaceViewModel::InitWorkspace()
+{
+	for (const auto& Project : Workspace->Projects) {
+		auto NewVM = std::make_shared<CProjectViewModel>();
+		NewVM->BindToSource(Project);
+		Projects.push_back(NewVM);
+	}
+
+	for (const auto& Task : Workspace->StandaloneTasks) {
+		auto NewVM = std::make_shared<CTaskViewModel>();
+		NewVM->BindToSource(Task);
+		StandaloneTasks.push_back(NewVM);
+	}
 }

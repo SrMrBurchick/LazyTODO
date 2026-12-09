@@ -80,6 +80,7 @@ TResult<void> CLocalConnection::Delete(const SEntityRef& EntityRef)
 
 TResult<void> CLocalConnection::LoadWorkspace(CWorkspace& Workspace)
 {
+	Workspace.Clear();
 	auto DatabaseInst = Database.lock();
 	if (!DatabaseInst) {
 		return TError(SError{
@@ -140,6 +141,8 @@ TResult<void> CLocalConnection::LoadWorkspace(CWorkspace& Workspace)
 	Workspace.ActiveDatabaseType = Connection.Database.Type;
 	Workspace.ActiveConnectionType = EConnectionType::Local;
 	Workspace.ActiveConectionState = EConnectionState::Connected;
+
+	Workspace.Reset();
 
 	return {};
 }
