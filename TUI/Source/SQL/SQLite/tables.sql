@@ -15,7 +15,12 @@ CREATE TABLE IF NOT EXISTS Tasks (
     projectId INTEGER NULL,
     state INTEGER NOT NULL,
     description TEXT NOT NULL,
-    PRIMARY KEY(id ASC)
+
+    PRIMARY KEY(id ASC),
+
+    FOREIGN KEY(projectId)
+        REFERENCES Projects(id)
+        ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS SubTasks (
@@ -24,5 +29,16 @@ CREATE TABLE IF NOT EXISTS SubTasks (
     parentTaskId INTEGER NOT NULL,
     state INTEGER NOT NULL,
     description TEXT NOT NULL,
-    PRIMARY KEY(id ASC)
+
+    PRIMARY KEY(id ASC),
+
+    FOREIGN KEY(parentTaskId)
+        REFERENCES Tasks(id)
+        ON DELETE CASCADE
 );
+
+CREATE INDEX IF NOT EXISTS idx_Tasks_ProjectId
+    ON Tasks(projectId);
+
+CREATE INDEX IF NOT EXISTS idx_SubTasks_ParentTaskId
+    ON SubTasks(parentTaskId);

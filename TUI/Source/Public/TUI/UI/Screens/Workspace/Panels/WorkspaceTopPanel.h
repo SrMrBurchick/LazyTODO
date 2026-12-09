@@ -8,7 +8,7 @@ class CWorkspaceTopPanel {
 public:
 	void SetDatabase(std::string Name, std::string Type, std::string Synchronization);
 	void SetPath(std::string NewPath);
-	void BindToSource(const CWorkspaceViewModel* Source);
+	void BindToSource(CWorkspaceViewModel* Source);
 	void UnbindFromSource() { Source = nullptr; }
 	ftxui::Element Render() const;
 

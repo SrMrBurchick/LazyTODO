@@ -23,7 +23,7 @@ CWorkspaceScreen::CWorkspaceScreen()
 	Content->OnSelectionChanged = [this] { UpdateInspector(); };
 }
 
-void CWorkspaceScreen::BindToSource(const CWorkspaceViewModel* Source)
+void CWorkspaceScreen::BindToSource(CWorkspaceViewModel* Source)
 {
 	Content->BindToSource(Source);
 	TopPanel.BindToSource(Source);
@@ -61,7 +61,7 @@ ftxui::Element CWorkspaceScreen::OnRender()
 	if (ActiveSpace == EWorkspaceSpace::Home) {
 		Navigation = "j/k choose category   ";
 	} else if (ActiveSpace == EWorkspaceSpace::Content) {
-		Navigation = "j/k navigate   Enter/l open   h back   ";
+		Navigation = "j/k navigate   Enter/l open   h back   d delete   ";
 	}
 
 	const int TerminalWidth = Terminal::Size().dimx;
@@ -89,6 +89,14 @@ bool CWorkspaceScreen::OnEvent(ftxui::Event Input)
 	}
 	if (Input == Event::Character('p') && OnNewConnectionRequested) {
 		OnNewConnectionRequested();
+		return true;
+	}
+	if (ActiveSpace == EWorkspaceSpace::Content && Input == Event::Character('d')) {
+		if (OnDeleteRequested) {
+			if (const auto Selection = Content->GetSelectedEntityContext()) {
+				OnDeleteRequested(*Selection);
+			}
+		}
 		return true;
 	}
 	const bool bForward = Input == Event::Tab || Input == Event::ArrowRight;

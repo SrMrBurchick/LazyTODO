@@ -16,7 +16,7 @@ void CWorkspaceTopPanel::SetPath(std::string NewPath)
 }
 
 
-void CWorkspaceTopPanel::BindToSource(const CWorkspaceViewModel* NewSource)
+void CWorkspaceTopPanel::BindToSource(CWorkspaceViewModel* NewSource)
 {
 	Source = NewSource;
 }

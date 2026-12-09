@@ -7,7 +7,7 @@ CContentSpace::CContentSpace()
 	Add(ListView);
 }
 
-void CContentSpace::BindToSource(const CWorkspaceViewModel* Source)
+void CContentSpace::BindToSource(CWorkspaceViewModel* Source)
 {
 	ListView->BindToSource(Source);
 }
@@ -31,6 +31,11 @@ void CContentSpace::Refresh()
 const SWorkspaceListEntry* CContentSpace::GetSelectedItem() const
 {
 	return ListView->GetSelectedItem();
+}
+
+std::optional<SWorkspaceEntityContext> CContentSpace::GetSelectedEntityContext() const
+{
+	return ListView->GetSelectedEntityContext();
 }
 
 std::string CContentSpace::GetScopePath() const

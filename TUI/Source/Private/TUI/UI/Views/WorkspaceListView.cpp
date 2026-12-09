@@ -14,17 +14,23 @@ CWorkspaceListView::CWorkspaceListView()
 	Add(ListView);
 }
 
-void CWorkspaceListView::BindToSource(const CWorkspaceViewModel* Source)
+void CWorkspaceListView::BindToSource(CWorkspaceViewModel* Source)
 {
 	UnbindFromSource();
 	if (Source) {
 		Workspace = Source;
+		Workspace->OnContentChanged = [&](){
+			Refresh();
+		};
 		Refresh();
 	}
 }
 
 void CWorkspaceListView::UnbindFromSource()
 {
+	if (Workspace) {
+		Workspace->OnContentChanged = {};
+	}
 	Workspace = nullptr;
 	CurrentTarget = std::monostate{};
 	NavigationStack.clear();
@@ -138,6 +144,27 @@ const SWorkspaceListEntry* CWorkspaceListView::GetSelectedItem() const
 {
 	const auto* Item = ListView->GetSelectedItem();
 	return Item ? &Item->Data : nullptr;
+}
+
+std::optional<SWorkspaceEntityContext> CWorkspaceListView::GetSelectedEntityContext() const
+{
+	const auto* Selected = GetSelectedItem();
+	if (!Selected) {
+		return std::nullopt;
+	}
+
+	SWorkspaceEntityContext Context{.Entity = Selected->ViewModel, .Project = {}, .ParentTask = {}};
+	const auto* Project = std::get_if<std::weak_ptr<CProjectViewModel>>(&CurrentTarget);
+	if (const auto* ParentTask = std::get_if<std::weak_ptr<CTaskViewModel>>(&CurrentTarget)) {
+		Context.ParentTask = *ParentTask;
+		if (!NavigationStack.empty()) {
+			Project = std::get_if<std::weak_ptr<CProjectViewModel>>(&NavigationStack.back());
+		}
+	}
+	if (Project) {
+		Context.Project = *Project;
+	}
+	return Context;
 }
 
 void CWorkspaceListView::SetOnActivated(std::function<void(const SWorkspaceListEntry&)> Callback)

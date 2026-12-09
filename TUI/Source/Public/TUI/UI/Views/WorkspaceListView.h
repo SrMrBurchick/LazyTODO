@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <variant>
 #include "TUI/UI/Components/ListView.h"
 #include "TUI/UI/Views/WorkspaceContentRoot.h"
@@ -18,6 +19,12 @@ struct SWorkspaceListEntry {
 	TWorkspaceViewModel ViewModel;
 };
 
+struct SWorkspaceEntityContext {
+	TWorkspaceViewModel Entity;
+	std::weak_ptr<CProjectViewModel> Project;
+	std::weak_ptr<CTaskViewModel> ParentTask;
+};
+
 using TWorkspaceNavigationTarget = std::variant<
 	std::monostate,
 	std::weak_ptr<CProjectViewModel>,
@@ -28,7 +35,7 @@ public:
 	CWorkspaceListView();
 
 	// The source must outlive the binding.
-	void BindToSource(const CWorkspaceViewModel* Source);
+	void BindToSource(CWorkspaceViewModel* Source);
 	void UnbindFromSource();
 	void SetRoot(EWorkspaceContentRoot Root);
 	void Refresh();
@@ -37,6 +44,7 @@ public:
 
 	// Borrows the current row until the list is rebuilt.
 	const SWorkspaceListEntry* GetSelectedItem() const;
+	std::optional<SWorkspaceEntityContext> GetSelectedEntityContext() const;
 	void SetOnActivated(std::function<void(const SWorkspaceListEntry&)> Callback);
 
 private:
@@ -44,7 +52,7 @@ private:
 	void ActivateSelection();
 	static ftxui::Element RenderItem(const TListItem<SWorkspaceListEntry>& Item, const SViewState& State);
 
-	const CWorkspaceViewModel* Workspace = nullptr;
+	CWorkspaceViewModel* Workspace = nullptr;
 	EWorkspaceContentRoot ContentRoot = EWorkspaceContentRoot::Home;
 	TWorkspaceNavigationTarget CurrentTarget;
 	std::vector<TWorkspaceNavigationTarget> NavigationStack;

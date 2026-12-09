@@ -8,10 +8,11 @@ public:
 	CContentSpace();
 	std::function<void()> OnSelectionChanged;
 
-	void BindToSource(const CWorkspaceViewModel* Source);
+	void BindToSource(CWorkspaceViewModel* Source);
 	void UnbindFromSource();
 	void SetRoot(EWorkspaceContentRoot Root);
 	const SWorkspaceListEntry* GetSelectedItem() const;
+	std::optional<SWorkspaceEntityContext> GetSelectedEntityContext() const;
 	std::string GetScopePath() const;
 
 	virtual void Refresh() override;

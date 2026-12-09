@@ -66,6 +66,20 @@ TResult<void> CSQLiteDatabase::Connect(const SDatabaseConnectionParams& Params)
 		});
 	}
 
+    char* ErrorMessage = nullptr;
+    if (sqlite3_exec(Connection, "PRAGMA foreign_keys = ON;", nullptr, nullptr, &ErrorMessage) != SQLITE_OK) {
+        std::string Error = ErrorMessage ? ErrorMessage : "Failed to enable foreign keys";
+        sqlite3_free(ErrorMessage);
+
+        sqlite3_close(Connection);
+        Connection = nullptr;
+
+        return TError(SError{
+            .Code = EErrorCode::DatabaseError,
+            .Message = Error
+        });
+    }
+
 	auto Result = InitializeSchema();
 	if (!Result) {
 		return Result;
@@ -343,7 +357,7 @@ std::vector<CSubTask> CSQLiteDatabase::GetSubTasks(int ParentTaskId) const
 	return SubTasks;
 }
 
-bool CSQLiteDatabase::Update(const CEntity& InEntity)
+TResult<void> CSQLiteDatabase::Update(const CEntity& InEntity)
 {
 	std::string_view Query;
 	switch (InEntity.GetType()) {
@@ -357,8 +371,12 @@ bool CSQLiteDatabase::Update(const CEntity& InEntity)
 			Query = SQL::Scripts::Sqlite::Procedures::Subtasks::Update;
 			break;
 		default:
-			return false;
+			return TError(SError{
+				.Code = EErrorCode::InvalidData,
+				.Message = "Unknown entity type"
+			});
 	}
+
 	sqlite3_stmt* Statement = nullptr;
 	sqlite3_prepare(Connection, Query.data(), Query.size(), &Statement, nullptr);
 	sqlite3_bind_int64(
@@ -382,14 +400,18 @@ bool CSQLiteDatabase::Update(const CEntity& InEntity)
 	);
 
 	if (sqlite3_step(Statement) != SQLITE_DONE) {
-		LOG_CRITICAL("%s", sqlite3_errmsg(Connection));
-		return false;
+		std::string Error = sqlite3_errmsg(Connection);
+		LOG_CRITICAL("%s", Error.c_str());
+		return TError(SError{
+			.Code = EErrorCode::DatabaseError,
+			.Message = Error
+		});
 	}
 
-	return true;
+	return {};
 }
 
-int64_t CSQLiteDatabase::Add(const CEntity& InEntity)
+TResult<int64_t> CSQLiteDatabase::Add(const CEntity& InEntity)
 {
 	std::string_view Query;
 	switch (InEntity.GetType()) {
@@ -403,7 +425,10 @@ int64_t CSQLiteDatabase::Add(const CEntity& InEntity)
 			Query = SQL::Scripts::Sqlite::Procedures::Subtasks::Create;
 			break;
 		default:
-			return -1;
+			return TError(SError{
+				.Code = EErrorCode::InvalidData,
+				.Message = "Unknown entity type"
+			});
 	}
 
 	sqlite3_stmt* Statement = nullptr;
@@ -457,19 +482,23 @@ int64_t CSQLiteDatabase::Add(const CEntity& InEntity)
 
 
 	if (sqlite3_step(Statement) != SQLITE_DONE) {
-		LOG_CRITICAL("%s", sqlite3_errmsg(Connection));
-		return -1;
+		std::string Error = sqlite3_errmsg(Connection);
+		LOG_CRITICAL("%s", Error.c_str());
+		return TError(SError {
+			.Code = EErrorCode::DatabaseError,
+			.Message = Error
+		});
 	}
 
 	sqlite3_finalize(Statement);
 
-	return sqlite3_last_insert_rowid(Connection);
+	return {sqlite3_last_insert_rowid(Connection)};
 }
 
-bool CSQLiteDatabase::Delete(const CEntity& InEntity)
+TResult<void> CSQLiteDatabase::Delete(const SEntityRef& InEntity)
 {
 	std::string_view Query;
-	switch (InEntity.GetType()) {
+	switch (InEntity.Type) {
 		case EEntityType::Project:
 			Query = SQL::Scripts::Sqlite::Procedures::Projects::Delete;
 			break;
@@ -480,7 +509,10 @@ bool CSQLiteDatabase::Delete(const CEntity& InEntity)
 			Query = SQL::Scripts::Sqlite::Procedures::Subtasks::Delete;
 			break;
 		default:
-			return false;
+			return TError(SError{
+				.Code = EErrorCode::InvalidData,
+				.Message = "Unknown entity type"
+			});
 	}
 
 	sqlite3_stmt* Statement = nullptr;
@@ -492,9 +524,13 @@ bool CSQLiteDatabase::Delete(const CEntity& InEntity)
 	);
 
 	if (sqlite3_step(Statement) != SQLITE_DONE) {
-		LOG_CRITICAL("%s", sqlite3_errmsg(Connection));
-		return false;
+		std::string Error = sqlite3_errmsg(Connection);
+		LOG_CRITICAL("%s", Error.c_str());
+		return TError(SError{
+			.Code = EErrorCode::DatabaseError,
+			.Message = Error
+		});
 	}
 
-	return true;
+	return {};
 }

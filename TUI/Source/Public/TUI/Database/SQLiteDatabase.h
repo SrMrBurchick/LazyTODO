@@ -19,9 +19,9 @@ public:
 	virtual CTask GetTask(int Id, int ProjectId) const override;
 	virtual CSubTask GetSubTask(int Id, int ParentTaskId) const override;
 
-	virtual bool Update(const CEntity& InEntity) override;
-	virtual int64_t Add(const CEntity& InEntity) override;
-	virtual bool Delete(const CEntity& InEntity) override;
+	virtual TResult<void> Update(const CEntity& InEntity) override;
+	virtual TResult<int64_t> Add(const CEntity& InEntity) override;
+	virtual TResult<void> Delete(const SEntityRef& InEntity) override;
 
 	EDatabaseType GetType() const override
 	{

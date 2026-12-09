@@ -9,6 +9,7 @@ class CWorkspaceViewModel;
 class CHomeSpace;
 class CContentSpace;
 class CInspectorSpace;
+struct SWorkspaceEntityContext;
 
 enum class EWorkspaceSpace {
 	Home,
@@ -20,9 +21,10 @@ class CWorkspaceScreen : public ftxui::ComponentBase {
 public:
 	CWorkspaceScreen();
 	std::function<void()> OnNewConnectionRequested;
+	std::function<void(const SWorkspaceEntityContext&)> OnDeleteRequested;
 
 	// The source must outlive the binding.
-	void BindToSource(const CWorkspaceViewModel* Source);
+	void BindToSource(CWorkspaceViewModel* Source);
 	void UnbindFromSource();
 	void Refresh();
 

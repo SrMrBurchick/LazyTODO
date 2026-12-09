@@ -2,15 +2,66 @@
 #include "TUI/System/Logger.h"
 #include "TUI/UI/PopUps/Base/PopUp.h"
 #include "TUI/UI/PopUps/Views/ConfirmPopUpView.h"
+#include "TUI/UI/PopUps/Views/DeleteEntityPopUpView.h"
 #include "TUI/UI/PopUps/Connection/Flow/NewConnectionFlow.h"
 #include "TUI/UI/PopUps/Connection/Views/ConfiguredConnectionsPopUpView.h"
 #include "TUI/UI/Screens/Workspace/WorkspaceScreen.h"
 #include "TUI/UI/Views/MainMenuView.h"
+#include "TUI/UI/Views/WorkspaceListView.h"
 #include "TUI/UI/PopUps/Connection/Model/NewConnectionDraft.h"
 #include "Core/System/Connection/Types.h"
 #include "ftxui/component/app.hpp"
 #include "ftxui/component/component.hpp"
 #include "Core/App/Application.h"
+#include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
+#include <algorithm>
+#include <format>
+#include <type_traits>
+
+namespace {
+
+std::size_t CountSubTasks(const CTaskViewModel& Task)
+{
+	return std::ranges::count_if(Task.SubTasks, [](const auto& SubTask) { return SubTask != nullptr; });
+}
+
+std::optional<SDeleteEntityInfo> BuildDeleteEntityInfo(const SWorkspaceEntityContext& Selection)
+{
+	return std::visit([&Selection](const auto& WeakModel) -> std::optional<SDeleteEntityInfo> {
+		const auto Model = WeakModel.lock();
+		const auto Source = Model ? Model->GetSource().lock() : nullptr;
+		if (!Source) {
+			return std::nullopt;
+		}
+
+		SDeleteEntityInfo Info{};
+		Info.Target = {.Id = Source->Id, .Type = Source->GetType()};
+		Info.Name = Model->Title.GetData();
+		Info.Description = Model->Description.GetData();
+
+		using TModel = std::decay_t<decltype(*Model)>;
+		if constexpr (std::is_same_v<TModel, CProjectViewModel>) {
+			for (const auto& Task : Model->Tasks) {
+				if (Task) {
+					++Info.TaskCount;
+					Info.SubTaskCount += CountSubTasks(*Task);
+				}
+			}
+		} else {
+			if (const auto Project = Selection.Project.lock()) {
+				Info.ProjectName = Project->Title.GetData();
+			}
+			if constexpr (std::is_same_v<TModel, CTaskViewModel>) {
+				Info.SubTaskCount = CountSubTasks(*Model);
+			} else if (const auto ParentTask = Selection.ParentTask.lock()) {
+				Info.ParentTaskName = ParentTask->Title.GetData();
+			}
+		}
+		return Info;
+	}, Selection.Entity);
+}
+
+}
 
 CTUIUserInterface::CTUIUserInterface(const SApplicationContext& AppContext, const CConfig& NewConfig)
 	: IUserInterface(AppContext), Config(NewConfig)
@@ -98,6 +149,22 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 	};
 
 	Workspace->OnNewConnectionRequested = [&] { NewConnectionFlow.Start(); };
+	Workspace->OnDeleteRequested = [&PopUp, &ContextRef, &NotificationViewPtr](const SWorkspaceEntityContext& Selection) {
+		if (PopUp->IsOpen()) {
+			return;
+		}
+		if (auto Info = BuildDeleteEntityInfo(Selection)) {
+			PopUp->Open(std::make_shared<CDeleteEntityPopUpView>(std::move(*Info), [&ContextRef, &NotificationViewPtr](const SDeleteEntityInfo& EntityInfo) {
+				if (auto Result = ContextRef.Application.Delete(EntityInfo.Target)) {
+					NotificationViewPtr->ShowSuccess("Delete Result", std::format("Entity {}, deleted successfully", EntityInfo.Name));
+				} else {
+					NotificationViewPtr->ShowError("Delete result", std::format("Failed to delete entity: {}. Reason: {}", EntityInfo.Name, Result.error().Message));
+				}
+				// TODO: Wire actual entity deletion.
+				(void)EntityInfo;
+			}));
+		}
+	};
 	Workspace->BindToSource(&Context.WorkspaceViewModel);
 
 	MainMenu->OnAction = [&](EMainMenuAction Action) {
