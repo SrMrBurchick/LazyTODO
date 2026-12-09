@@ -2,6 +2,7 @@
 
 #include <functional>
 #include "TUI/App/UserInterface/Base/UserInterface.h"
+#include "TUI/UI/Notifications/NotificationView.h"
 
 class CConfig;
 struct SConnection;
@@ -16,4 +17,5 @@ public:
 
 private:
 	const CConfig& Config;
+	CNotificationView NotificationView;
 };

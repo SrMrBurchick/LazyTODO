@@ -33,8 +33,9 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 	auto Root = ftxui::Container::Tab({MainMenu, Workspace}, &ActiveScreen);
 	auto PopUp = ftxui::Make<CPopUp>(Root);
 	auto& ContextRef = Context;
+	auto* NotificationViewPtr = &NotificationView;
 	CNewConnectionFlow NewConnectionFlow(*PopUp);
-	NewConnectionFlow.OnConfirmed = [ContextRef](const SNewConnectionDraft& DraftConnection){
+	NewConnectionFlow.OnConfirmed = [NotificationViewPtr, ContextRef](const SNewConnectionDraft& DraftConnection){
 		SConnection NewConnection;
 		NewConnection.Connection.Type = DraftConnection.Type;
 		switch(DraftConnection.Type) {
@@ -64,28 +65,30 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 		auto Result = ContextRef.Application.AddConnection(NewConnection);
 		if (!Result) {
 			LOG_WARNING("Failed to add connection! %s", Result.error().Message.c_str());
-			// Notify error
+			NotificationViewPtr->ShowWarning("Failed to add Connection", Result.error().Message);
 		} else {
 			auto ConfigResult = ContextRef.Application.Save();
 			if (!ConfigResult) {
 				LOG_WARNING("Failed to save! %s", ConfigResult.error().Message.c_str());
-				// Notify errror
+				NotificationViewPtr->ShowWarning("Failed to update config", ConfigResult.error().Message);
+			} else {
+				NotificationViewPtr->ShowSuccess("Connection", "New connection added successfuly");
 			}
-			// Notify success
 		}
 	};
 
-	OnConnectionSelected = [&ActiveScreen, &Workspace, ContextRef](const SConnection& Connection) {
+	OnConnectionSelected = [NotificationViewPtr, &ActiveScreen, &Workspace, ContextRef](const SConnection& Connection) {
 		auto Result = ContextRef.Application.Connect(Connection);
 		if (!Result) {
 			LOG_WARNING("Failed to connect: %s", Result.error().Message.c_str());
+			NotificationViewPtr->ShowWarning("Failed to connect", Result.error().Message);
 			return;
 		}
-
 
 		Result = ContextRef.Application.LoadActiveConnectionWorkspace();
 		if (!Result) {
 			LOG_WARNING("Failed to load workspace: %s", Result.error().Message.c_str());
+			NotificationViewPtr->ShowWarning("Failed to load workspace", Result.error().Message);
 			return;
 		}
 		
@@ -102,8 +105,10 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 			if (auto Result = ContextRef.Application.LoadActiveConnectionWorkspace()) {
 				Workspace->Refresh();
 				ActiveScreen = WorkspaceScreen;
+				NotificationViewPtr->ShowInfo("Workspace", "Succesfyly loaded");
 			} else {
 				LOG_WARNING("Failed to load workspace: %s", Result.error().Message.c_str());
+				NotificationViewPtr->ShowWarning("Failed to load workspace", Result.error().Message);
 			} 
 			break;
 		case EMainMenuAction::Open: {
@@ -130,7 +135,7 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 		}
 	};
 	MainMenu->OnQuit = Screen.ExitLoopClosure();
-	Screen.Loop(ftxui::CatchEvent(PopUp, [&](ftxui::Event Input) {
+	Screen.Loop(ftxui::CatchEvent(NotificationView.Wrap(PopUp), [&](ftxui::Event Input) {
 		if (ActiveScreen != WorkspaceScreen || PopUp->IsOpen()) {
 			return false;
 		}
