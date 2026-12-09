@@ -16,7 +16,6 @@ public:
 	void RefreshItems(bool bHasLastActiveConnection);
 
 	std::function<void(EMainMenuAction)> OnAction;
-	std::function<void()> OnQuit;
 
 private:
 	ftxui::Element OnRender() override;

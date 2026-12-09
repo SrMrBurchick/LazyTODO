@@ -1,6 +1,7 @@
 #include "TUI/App/UserInterface/TUIUserInterface.h"
 #include "TUI/System/Logger.h"
 #include "TUI/UI/PopUps/Base/PopUp.h"
+#include "TUI/UI/PopUps/Views/ConfirmPopUpView.h"
 #include "TUI/UI/PopUps/Connection/Flow/NewConnectionFlow.h"
 #include "TUI/UI/PopUps/Connection/Views/ConfiguredConnectionsPopUpView.h"
 #include "TUI/UI/Screens/Workspace/WorkspaceScreen.h"
@@ -134,21 +135,26 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 			break;
 		}
 	};
-	MainMenu->OnQuit = Screen.ExitLoopClosure();
 	Screen.Loop(ftxui::CatchEvent(NotificationView.Wrap(PopUp), [&](ftxui::Event Input) {
-		if (ActiveScreen != WorkspaceScreen || PopUp->IsOpen()) {
+		if (PopUp->IsOpen()) {
 			return false;
 		}
-		if (Input == ftxui::Event::Escape) {
+		if (Input == ftxui::Event::Character('q')) {
+			PopUp->Open(std::make_shared<CConfirmPopUpView>(SConfirmPopUpParams{
+				.Title = "Exit LazyTODO",
+				.Message = "Are you sure you want to exit?",
+				.ConfirmLabel = "Exit",
+				.OnConfirmed = Screen.ExitLoopClosure(),
+				.OnCancelled = {}
+			}));
+			return true;
+		}
+		if (ActiveScreen == WorkspaceScreen && Input == ftxui::Event::Escape) {
 			MainMenu->RefreshItems(Config.LastActiveConnection.IsValid());
 			ActiveScreen = MainMenuScreen;
 			return true;
 		}
-		if (Input != ftxui::Event::Character('q')) {
-			return false;
-		}
-		Screen.Exit();
-		return true;
+		return false;
 	}));
 	NewConnectionFlow.OnConfirmed = {};
 	NewConnectionFlow.Cancel();

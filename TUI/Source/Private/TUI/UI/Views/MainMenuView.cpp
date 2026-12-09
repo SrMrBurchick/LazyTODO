@@ -80,11 +80,5 @@ bool CMainMenuView::OnEvent(ftxui::Event Input)
 		}
 		return true;
 	}
-	if (Input == Event::Character('q')) {
-		if (OnQuit) {
-			OnQuit();
-		}
-		return true;
-	}
 	return false;
 }
