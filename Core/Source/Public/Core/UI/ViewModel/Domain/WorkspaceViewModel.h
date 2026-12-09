@@ -10,6 +10,8 @@
 
 class CWorkspaceViewModel : public IViewModel {
 public:
+	using FOnContentChangedDelegate = std::function<void()>;
+public:
 	virtual ~CWorkspaceViewModel();
 	virtual bool HasSource() const override { return Workspace != nullptr; }
 
@@ -26,6 +28,8 @@ public:
 
 	std::vector<std::shared_ptr<CProjectViewModel>> Projects;
 	std::vector<std::shared_ptr<CTaskViewModel>> StandaloneTasks;
+
+	FOnContentChangedDelegate OnContentChanged;
 
 private:
 	void InitWorkspace();

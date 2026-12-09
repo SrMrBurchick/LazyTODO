@@ -79,6 +79,9 @@ void CWorkspaceViewModel::BindToSource(CWorkspace* Source)
 			auto NewTaskVM = std::make_shared<CTaskViewModel>();
 			NewTaskVM->BindToSource(Task.lock());
 			StandaloneTasks.push_back(NewTaskVM);
+			if (OnContentChanged) {
+				OnContentChanged();
+			}
 		}
 	};
 
@@ -97,6 +100,10 @@ void CWorkspaceViewModel::BindToSource(CWorkspace* Source)
 			auto TaskVM = *It;
 			TaskVM->UnbindFromSource();
 			StandaloneTasks.erase(It);
+
+			if (OnContentChanged) {
+				OnContentChanged();
+			}
 		}
 	};
 
@@ -129,6 +136,10 @@ void CWorkspaceViewModel::UnbindFromSource()
 
 	Projects.clear();
 	StandaloneTasks.clear();
+
+	if (OnContentChanged) {
+		OnContentChanged();
+	}
 }
 
 void CWorkspaceViewModel::InitWorkspace()
@@ -143,5 +154,9 @@ void CWorkspaceViewModel::InitWorkspace()
 		auto NewVM = std::make_shared<CTaskViewModel>();
 		NewVM->BindToSource(Task);
 		StandaloneTasks.push_back(NewVM);
+	}
+
+	if (OnContentChanged) {
+		OnContentChanged();
 	}
 }

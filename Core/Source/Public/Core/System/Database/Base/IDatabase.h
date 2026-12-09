@@ -23,9 +23,9 @@ public:
 	virtual CSubTask GetSubTask(int Id, int ParentTaskId) const = 0;
 	virtual std::vector<CTask> GetStandaloneTasks() const = 0;
 
-	virtual bool Update(const CEntity& InEntity) = 0;
-	virtual int64_t Add(const CEntity& InEntity) = 0;
-	virtual bool Delete(const CEntity& InEntity) = 0;
+	virtual TResult<void> Update(const CEntity& InEntity) = 0;
+	virtual TResult<int64_t> Add(const CEntity& InEntity) = 0;
+	virtual TResult<void> Delete(const SEntityRef& InEntity) = 0;
 	virtual EDatabaseType GetType() const = 0;
 	/** ~App */
 };

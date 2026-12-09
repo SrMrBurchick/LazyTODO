@@ -153,7 +153,13 @@ std::optional<SWorkspaceEntityContext> CWorkspaceListView::GetSelectedEntityCont
 		return std::nullopt;
 	}
 
-	SWorkspaceEntityContext Context{.Entity = Selected->ViewModel, .Project = {}, .ParentTask = {}};
+	const auto Context = GetNavigationContext();
+	return SWorkspaceEntityContext{Selected->ViewModel, Context.Project, Context.ParentTask};
+}
+
+SWorkspaceNavigationContext CWorkspaceListView::GetNavigationContext() const
+{
+	SWorkspaceNavigationContext Context{.Root = ContentRoot, .Project = {}, .ParentTask = {}};
 	const auto* Project = std::get_if<std::weak_ptr<CProjectViewModel>>(&CurrentTarget);
 	if (const auto* ParentTask = std::get_if<std::weak_ptr<CTaskViewModel>>(&CurrentTarget)) {
 		Context.ParentTask = *ParentTask;

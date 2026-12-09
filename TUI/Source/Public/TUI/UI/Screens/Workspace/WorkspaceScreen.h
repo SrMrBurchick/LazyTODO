@@ -10,6 +10,7 @@ class CHomeSpace;
 class CContentSpace;
 class CInspectorSpace;
 struct SWorkspaceEntityContext;
+struct SWorkspaceNavigationContext;
 
 enum class EWorkspaceSpace {
 	Home,
@@ -22,6 +23,8 @@ public:
 	CWorkspaceScreen();
 	std::function<void()> OnNewConnectionRequested;
 	std::function<void(const SWorkspaceEntityContext&)> OnDeleteRequested;
+	std::function<void()> OnCreateEntityRequested;
+	std::function<void(const SWorkspaceNavigationContext&)> OnContextCreateEntityRequested;
 
 	// The source must outlive the binding.
 	void BindToSource(CWorkspaceViewModel* Source);

@@ -19,6 +19,12 @@ struct SWorkspaceListEntry {
 	TWorkspaceViewModel ViewModel;
 };
 
+struct SWorkspaceNavigationContext {
+	EWorkspaceContentRoot Root;
+	std::weak_ptr<CProjectViewModel> Project;
+	std::weak_ptr<CTaskViewModel> ParentTask;
+};
+
 struct SWorkspaceEntityContext {
 	TWorkspaceViewModel Entity;
 	std::weak_ptr<CProjectViewModel> Project;
@@ -45,6 +51,7 @@ public:
 	// Borrows the current row until the list is rebuilt.
 	const SWorkspaceListEntry* GetSelectedItem() const;
 	std::optional<SWorkspaceEntityContext> GetSelectedEntityContext() const;
+	SWorkspaceNavigationContext GetNavigationContext() const;
 	void SetOnActivated(std::function<void(const SWorkspaceListEntry&)> Callback);
 
 private:

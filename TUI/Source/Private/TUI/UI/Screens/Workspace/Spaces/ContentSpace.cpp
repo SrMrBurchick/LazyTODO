@@ -38,6 +38,11 @@ std::optional<SWorkspaceEntityContext> CContentSpace::GetSelectedEntityContext()
 	return ListView->GetSelectedEntityContext();
 }
 
+SWorkspaceNavigationContext CContentSpace::GetNavigationContext() const
+{
+	return ListView->GetNavigationContext();
+}
+
 std::string CContentSpace::GetScopePath() const
 {
 	return ListView->GetScopePath();

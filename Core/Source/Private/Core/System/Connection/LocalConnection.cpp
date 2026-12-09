@@ -66,15 +66,24 @@ TResult<void> CLocalConnection::Update(const CEntity& Entity)
 		});
 	}
 
-	if (!DatabaseInst->Update(Entity)) {
-		
-	}
-
-	return {};
+	return DatabaseInst->Update(Entity);
 }
 
 TResult<void> CLocalConnection::Delete(const SEntityRef& EntityRef)
 {
+	auto DatabaseInst = Database.lock();
+	if (!DatabaseInst) {
+		return TError(SError{
+			.Code = EErrorCode::DatabaseError,
+			.Message = "Database is not connected"
+		});
+	}
+
+	auto Reslut = DatabaseInst->Delete(EntityRef);
+	if (!Reslut){
+		return Reslut;
+	}
+
 	return {};
 }
 

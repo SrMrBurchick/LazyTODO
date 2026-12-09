@@ -108,7 +108,7 @@ TResult<void> CApplication::AddSubTask(CSubTask& SubTask)
 	return Workspace.AddSubTask(SubTask);
 }
 
-TResult<void> CApplication::Delete(SEntityRef& Ref)
+TResult<void> CApplication::Delete(const SEntityRef& Ref)
 {
 	auto ActiveConnection = ConnectionsManager.GetActiveConnection();
 	if (!ActiveConnection) {

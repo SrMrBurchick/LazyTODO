@@ -13,15 +13,19 @@ struct SComboBoxViewParams {
 	int SelectedIndex = 0;
 	bool bEnabled = true;
 	std::function<void(int)> OnSelectionChanged;
+	int MaxVisibleItems = 6;
 };
 
 class CComboBoxView {
 public:
 	explicit CComboBoxView(SComboBoxViewParams Params);
+	// Install once above the screen and popup components to paint dropdowns over their siblings.
+	static ftxui::Component WithOverlays(ftxui::Component Background);
 
 	ftxui::Component GetComponent() const;
 	int GetSelectedIndex() const;
 	std::string GetSelectedValue() const;
+	void SetItems(std::vector<std::string> Items, int SelectedIndex = 0);
 	void SetSelectedIndex(int Index);
 	void SetEnabled(bool bEnabled);
 	bool IsEnabled() const;

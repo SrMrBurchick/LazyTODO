@@ -13,6 +13,7 @@ public:
 	void SetRoot(EWorkspaceContentRoot Root);
 	const SWorkspaceListEntry* GetSelectedItem() const;
 	std::optional<SWorkspaceEntityContext> GetSelectedEntityContext() const;
+	SWorkspaceNavigationContext GetNavigationContext() const;
 	std::string GetScopePath() const;
 
 	virtual void Refresh() override;

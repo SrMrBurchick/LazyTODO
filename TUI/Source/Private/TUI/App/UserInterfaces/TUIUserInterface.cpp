@@ -1,7 +1,9 @@
 #include "TUI/App/UserInterface/TUIUserInterface.h"
 #include "TUI/System/Logger.h"
 #include "TUI/UI/PopUps/Base/PopUp.h"
+#include "TUI/UI/Components/Controls/ComboBoxView.h"
 #include "TUI/UI/PopUps/Views/ConfirmPopUpView.h"
+#include "TUI/UI/PopUps/Views/CreateEntityPopUpView.h"
 #include "TUI/UI/PopUps/Views/DeleteEntityPopUpView.h"
 #include "TUI/UI/PopUps/Connection/Flow/NewConnectionFlow.h"
 #include "TUI/UI/PopUps/Connection/Views/ConfiguredConnectionsPopUpView.h"
@@ -19,6 +21,47 @@
 #include <type_traits>
 
 namespace {
+
+SCreateEntityData BuildCreateEntityData(const CWorkspaceViewModel& Workspace)
+{
+	SCreateEntityData Data;
+	auto AppendTasks = [&Data](const auto& Tasks, std::optional<int> ProjectId) {
+		for (const auto& Task : Tasks) {
+			const auto Source = Task ? Task->GetSource().lock() : nullptr;
+			if (Source && Source->Id > 0) {
+				Data.Tasks.push_back({Source->Id, Task->Title.GetData(), ProjectId});
+			}
+		}
+	};
+	for (const auto& Project : Workspace.Projects) {
+		const auto Source = Project ? Project->GetSource().lock() : nullptr;
+		if (Source && Source->Id > 0) {
+			Data.Projects.push_back({Source->Id, Project->Title.GetData()});
+			AppendTasks(Project->Tasks, Source->Id);
+		}
+	}
+	AppendTasks(Workspace.StandaloneTasks, std::nullopt);
+	return Data;
+}
+
+SCreateEntityContext BuildCreateEntityContext(const SWorkspaceNavigationContext& Navigation)
+{
+	SCreateEntityContext Context{};
+	Context.InitialType = Navigation.Root == EWorkspaceContentRoot::StandaloneTasks ? EEntityType::Task : EEntityType::Project;
+	if (const auto Project = Navigation.Project.lock()) {
+		if (const auto Source = Project->GetSource().lock()) {
+			Context.InitialType = EEntityType::Task;
+			Context.ProjectId = Source->Id;
+		}
+	}
+	if (const auto ParentTask = Navigation.ParentTask.lock()) {
+		if (const auto Source = ParentTask->GetSource().lock()) {
+			Context.InitialType = EEntityType::SubTask;
+			Context.ParentTaskId = Source->Id;
+		}
+	}
+	return Context;
+}
 
 std::size_t CountSubTasks(const CTaskViewModel& Task)
 {
@@ -149,6 +192,22 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 	};
 
 	Workspace->OnNewConnectionRequested = [&] { NewConnectionFlow.Start(); };
+	auto OpenCreateEntityPopUp = [&](SCreateEntityContext CreationContext) {
+		if (PopUp->IsOpen()) {
+			return;
+		}
+		auto Dialog = std::make_shared<CCreateEntityPopUpView>(
+			BuildCreateEntityData(Context.WorkspaceViewModel), CreationContext);
+		Dialog->OnConfirmed = [](CEntity& Entity) {
+			// TODO: Wire CApplication Add logic.
+			(void)Entity;
+		};
+		PopUp->Open(std::move(Dialog));
+	};
+	Workspace->OnCreateEntityRequested = [&] { OpenCreateEntityPopUp({}); };
+	Workspace->OnContextCreateEntityRequested = [&](const SWorkspaceNavigationContext& Navigation) {
+		OpenCreateEntityPopUp(BuildCreateEntityContext(Navigation));
+	};
 	Workspace->OnDeleteRequested = [&PopUp, &ContextRef, &NotificationViewPtr](const SWorkspaceEntityContext& Selection) {
 		if (PopUp->IsOpen()) {
 			return;
@@ -202,7 +261,7 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 			break;
 		}
 	};
-	Screen.Loop(ftxui::CatchEvent(NotificationView.Wrap(PopUp), [&](ftxui::Event Input) {
+	Screen.Loop(ftxui::CatchEvent(NotificationView.Wrap(CComboBoxView::WithOverlays(PopUp)), [&](ftxui::Event Input) {
 		if (PopUp->IsOpen()) {
 			return false;
 		}

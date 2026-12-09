@@ -91,6 +91,14 @@ bool CWorkspaceScreen::OnEvent(ftxui::Event Input)
 		OnNewConnectionRequested();
 		return true;
 	}
+	if (Input == Event::CtrlN && OnCreateEntityRequested) {
+		OnCreateEntityRequested();
+		return true;
+	}
+	if (Input == Event::Character('n') && OnContextCreateEntityRequested) {
+		OnContextCreateEntityRequested(Content->GetNavigationContext());
+		return true;
+	}
 	if (ActiveSpace == EWorkspaceSpace::Content && Input == Event::Character('d')) {
 		if (OnDeleteRequested) {
 			if (const auto Selection = Content->GetSelectedEntityContext()) {
