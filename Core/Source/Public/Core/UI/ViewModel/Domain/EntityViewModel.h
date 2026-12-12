@@ -23,6 +23,7 @@ public:
 	TViewModelProperty<std::string> Title;
 	TViewModelProperty<std::string> Description;
 	TViewModelProperty<EEntityState> State;
+	TViewModelProperty<bool> bIsDirty;
 	FOnContentChanged OnContentChanged;
 
 protected:

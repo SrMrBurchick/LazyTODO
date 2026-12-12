@@ -14,6 +14,7 @@ TResult<void> CSavingComponent::Initialize()
 
 void CSavingComponent::SearchForDirtyEntities(const CWorkspace& Workspace)
 {
+	DirtyEntities.clear();
 	for (const auto& Project : Workspace.Projects) {
 		if (Project->IsDirty()) {
 			DirtyEntities.insert(Project);

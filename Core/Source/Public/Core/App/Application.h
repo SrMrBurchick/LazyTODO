@@ -22,6 +22,7 @@ public:
 	TResult<void> Delete(const SEntityRef& Ref);
 
 	TResult<void> LoadActiveConnectionWorkspace();
+	TResult<void> CheckHealth();
 	/** ~Workspace Interface */
 
 	/** Connection Interface */

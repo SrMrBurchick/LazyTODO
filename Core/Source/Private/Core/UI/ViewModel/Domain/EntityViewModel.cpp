@@ -62,7 +62,13 @@ void CEntityViewModel::BindToSource(std::weak_ptr<CEntity> InSource)
         }
     );
 
+	bIsDirty.BindGetter([this]() -> bool {
+		if (auto SourcePtr = Source.lock()) {
+			return SourcePtr->IsDirty();
+		}
 
+		return false;
+	});
 }
 
 void CEntityViewModel::UnbindFromSource()

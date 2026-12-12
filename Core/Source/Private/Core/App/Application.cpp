@@ -252,3 +252,9 @@ TResult<void> CApplication::LoadActiveConnectionWorkspace()
 
 	return ConnectionResult.value()->LoadWorkspace(Workspace);
 }
+
+TResult<void> CApplication::CheckHealth()
+{
+	SavingComponent.SearchForDirtyEntities(Workspace);
+	return {};
+}

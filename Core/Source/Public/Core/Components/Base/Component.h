@@ -1,8 +1,8 @@
 #pragma once
 #include "Core/System/Error.h"
 
-class IComponnet {
+class IComponent {
 public:
-	virtual ~IComponnet() = default;
+	virtual ~IComponent() = default;
 	virtual TResult<void> Initialize() = 0;
 };

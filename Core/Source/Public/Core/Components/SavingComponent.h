@@ -1,14 +1,14 @@
 #pragma once
 #include <memory>
 #include <set>
-#include "Core/Components/Base/Componnet.h"
+#include "Core/Components/Base/Component.h"
 #include "Core/Domain/Base/Entity.h"
 
 class CWorkspace;
 class IConnection;
 using TWeakEntity = std::weak_ptr<CEntity>;
 
-class CSavingComponent : public IComponnet {
+class CSavingComponent : public IComponent {
 public:
 	virtual ~CSavingComponent();
 	virtual TResult<void> Initialize() override;
