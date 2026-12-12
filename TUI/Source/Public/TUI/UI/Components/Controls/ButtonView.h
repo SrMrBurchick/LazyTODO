@@ -2,13 +2,16 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include "ftxui/component/component_base.hpp"
+#include "ftxui/screen/color.hpp"
 
 struct SButtonViewParams {
 	std::string Label;
 	std::function<void()> OnPressed;
 	bool bEnabled = true;
+	std::optional<ftxui::Color> TextColor;
 };
 
 class CButtonView {

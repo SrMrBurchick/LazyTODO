@@ -410,6 +410,43 @@ TResult<void> CSQLiteDatabase::Update(const CEntity& InEntity)
 		});
 	}
 
+	sqlite3_finalize(Statement);
+
+	switch (InEntity.GetType()) {
+	case EEntityType::Task:
+		Query = SQL::Scripts::Sqlite::Procedures::Tasks::UpdateState;
+		break;
+	case EEntityType::SubTask:
+		Query = SQL::Scripts::Sqlite::Procedures::Subtasks::UpdateState;
+		break;
+	default:
+		return {};
+	}
+
+	Statement = nullptr;
+	sqlite3_prepare(Connection, Query.data(), Query.size(), &Statement, nullptr);
+	sqlite3_bind_int64(
+		Statement,
+		sqlite3_bind_parameter_index(Statement, ":targetId"),
+		InEntity.Id
+	);
+	sqlite3_bind_int64(
+		Statement,
+		sqlite3_bind_parameter_index(Statement, ":newState"),
+		(int)InEntity.State
+	);
+
+	if (sqlite3_step(Statement) != SQLITE_DONE) {
+		std::string Error = sqlite3_errmsg(Connection);
+		LOG_CRITICAL("%s", Error.c_str());
+		return TError(SError{
+			.Code = EErrorCode::DatabaseError,
+			.Message = Error
+		});
+	}
+
+	sqlite3_finalize(Statement);
+
 	return {};
 }
 

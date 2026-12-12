@@ -8,7 +8,6 @@ CApplication::CApplication()
 
 CApplication::~CApplication()
 {
-	auto _ = Save();
 }
 
 TResult<void> CApplication::AddProject(CProject& Project)

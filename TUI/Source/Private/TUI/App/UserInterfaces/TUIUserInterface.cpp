@@ -21,11 +21,30 @@
 #include "Core/App/Application.h"
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
 #include "Core/UI/ViewModel/Components/SavingComponentViewModel.h"
+#include "TUI/UI/PopUps/Views/ExitConfirmationPopUpView.h"
 #include <algorithm>
 #include <format>
 #include <type_traits>
 
 namespace {
+
+std::vector<SSaveChangesEntry> BuildUnsavedEntityEntries(const CSavingComponentViewModel& Saving)
+{
+	std::vector<SSaveChangesEntry> Entries;
+	for (const auto& WeakEntity : Saving.GetEntities()) {
+		if (const auto Entity = WeakEntity.lock()) {
+			std::string Type;
+			switch (Entity->GetType()) {
+			case EEntityType::Project: Type = "Project"; break;
+			case EEntityType::Task: Type = "Task"; break;
+			case EEntityType::SubTask: Type = "SubTask"; break;
+			default: Type = "Unknown"; break;
+			}
+			Entries.push_back({std::move(Type), Entity->Name});
+		}
+	}
+	return Entries;
+}
 
 SCreateEntityData BuildCreateEntityData(const CWorkspaceViewModel& Workspace)
 {
@@ -334,19 +353,7 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 			return false;
 		}
 		if (Input == ftxui::Event::CtrlS) {
-			std::vector<SSaveChangesEntry> Entries;
-			for (const auto& WeakEntity : Context.SavingComponentViewModel.GetEntities()) {
-				if (const auto Entity = WeakEntity.lock()) {
-					std::string Type;
-					switch (Entity->GetType()) {
-					case EEntityType::Project: Type = "Project"; break;
-					case EEntityType::Task: Type = "Task"; break;
-					case EEntityType::SubTask: Type = "SubTask"; break;
-					default: Type = "Unknown"; break;
-					}
-					Entries.push_back({std::move(Type), Entity->Name});
-				}
-			}
+			auto Entries = BuildUnsavedEntityEntries(Context.SavingComponentViewModel);
 			if (!Entries.empty()) {
 				PopUp->Open(std::make_shared<CSaveChangesPopUpView>(std::move(Entries), RequestSave));
 			}
@@ -358,6 +365,26 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 			return true;
 		}
 		if (Input == ftxui::Event::Character('q')) {
+			auto Result = Context.Application.CheckHealth();
+			if (Result && Context.SavingComponentViewModel.bHasUnsaved.GetData()) {
+				PopUp->Open(std::make_shared<CExitConfirmationPopUpView>(BuildUnsavedEntityEntries(Context.SavingComponentViewModel),
+					[&]() {
+						PopUp->Close();
+						Screen.ExitLoopClosure()();
+					},
+					[&]() {
+						auto Result = Context.Application.Save();
+						if (!Result) {
+							NotificationViewPtr->ShowError("Save", Result.error().Message);
+						} else {
+							PopUp->Close();
+							Screen.ExitLoopClosure()();
+						}
+					}
+				));
+
+				return true;
+			}
 			PopUp->Open(std::make_shared<CConfirmPopUpView>(SConfirmPopUpParams{
 				.Title = "Exit LazyTODO",
 				.Message = "Are you sure you want to exit?",

@@ -18,10 +18,11 @@ CButtonView::CButtonView(SButtonViewParams Params)
 	Options.transform = [State = State](const EntryState& Entry) {
 		auto Label = text(Entry.label);
 		if (State->bEnabled && Entry.focused) {
-			return TUITheme::Selected(std::move(Label));
+			auto Selected = TUITheme::Selected(std::move(Label));
+			return State->TextColor ? std::move(Selected) | color(*State->TextColor) : Selected;
 		}
 		return Label | bgcolor(TUITheme::BG_PANEL)
-			| color(State->bEnabled ? TUITheme::TEXT_PRIMARY : TUITheme::TEXT_DISABLED);
+			| color(State->bEnabled ? State->TextColor.value_or(TUITheme::TEXT_PRIMARY) : TUITheme::TEXT_DISABLED);
 	};
 	Component = Button(std::move(Options));
 }
