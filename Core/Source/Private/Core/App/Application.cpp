@@ -108,6 +108,34 @@ TResult<void> CApplication::AddSubTask(CSubTask& SubTask)
 	return Workspace.AddSubTask(SubTask);
 }
 
+
+TResult<void> CApplication::AddEntity(CEntity* Entity)
+{
+	if (!Entity) {
+		return TError(SError{
+			.Code = EErrorCode::InvalidData,
+			.Message = "Invalid entity"
+		});
+	}
+
+	switch(Entity->GetType()) {
+	case EEntityType::Project:
+		return AddProject(static_cast<CProject&>(*Entity));
+	case EEntityType::Task:
+		return AddTask(static_cast<CTask&>(*Entity));
+	case EEntityType::SubTask:
+		return AddSubTask(static_cast<CSubTask&>(*Entity));
+	default:
+		break;
+		
+	};
+
+	return TError(SError{
+		.Code = EErrorCode::InvalidData,
+		.Message = "Invalid entity"
+	});
+}
+
 TResult<void> CApplication::Delete(const SEntityRef& Ref)
 {
 	auto ActiveConnection = ConnectionsManager.GetActiveConnection();

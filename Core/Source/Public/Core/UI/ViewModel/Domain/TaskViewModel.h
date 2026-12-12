@@ -15,6 +15,7 @@ public:
 	virtual void BindToSource(std::weak_ptr<CEntity> Source) override;
 	virtual void UnbindFromSource() override;
 	virtual std::string GetInfo() const override;
+	virtual EEntityType GetType() const override { return EEntityType::Task; };
 
 public:
 	std::vector<std::shared_ptr<CSubTaskViewModel>> SubTasks;

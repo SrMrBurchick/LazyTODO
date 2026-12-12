@@ -35,7 +35,7 @@ public:
 	explicit CCreateEntityPopUpView(SCreateEntityData Data, SCreateEntityContext Context = {});
 
 	// The entity is valid only during this synchronous call. Do not retain the reference.
-	std::function<void(CEntity&)> OnConfirmed;
+	std::function<void(CEntity*)> OnConfirmed;
 
 	ftxui::Component GetComponent() const override;
 	std::string GetTitle() const override;

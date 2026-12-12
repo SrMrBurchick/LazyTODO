@@ -171,7 +171,7 @@ void CCreateEntityPopUpView::CreateEntity()
 	bAcceptingInput = false;
 	const auto KeepAlive = weak_from_this().lock();
 	if (auto Callback = OnConfirmed) {
-		Callback(*Entity);
+		Callback(Entity.get());
 	}
 	RequestClose();
 }

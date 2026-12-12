@@ -196,11 +196,14 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 		if (PopUp->IsOpen()) {
 			return;
 		}
-		auto Dialog = std::make_shared<CCreateEntityPopUpView>(
-			BuildCreateEntityData(Context.WorkspaceViewModel), CreationContext);
-		Dialog->OnConfirmed = [](CEntity& Entity) {
-			// TODO: Wire CApplication Add logic.
-			(void)Entity;
+		auto Dialog = std::make_shared<CCreateEntityPopUpView>(BuildCreateEntityData(Context.WorkspaceViewModel), CreationContext);
+		Dialog->OnConfirmed = [&ContextRef, &NotificationViewPtr](CEntity* Entity) {
+			auto Result = ContextRef.Application.AddEntity(Entity);
+			if (!Result) {
+				NotificationViewPtr->ShowError("New entity creation", Result.error().Message);
+			} else {
+				NotificationViewPtr->ShowSuccess("New entity creation", "Enity succesfully created");
+			}
 		};
 		PopUp->Open(std::move(Dialog));
 	};

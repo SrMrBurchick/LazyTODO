@@ -18,6 +18,7 @@ public:
     TResult<void> AddProject(CProject& Project);
     TResult<void> AddTask(CTask& Task);
     TResult<void> AddSubTask(CSubTask& SubTask);
+	TResult<void> AddEntity(CEntity* Entity);
 	TResult<void> Delete(const SEntityRef& Ref);
 
 	TResult<void> LoadActiveConnectionWorkspace();
