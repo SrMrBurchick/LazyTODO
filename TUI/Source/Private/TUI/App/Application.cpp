@@ -55,7 +55,8 @@ void CTUIApplication::Run(int argc, char* argv[])
 {
 	auto Params = ParseArgs(argc, argv);
 
-	if (Config.LastActiveConnection.IsValid()) {
+	// TUI restoration uses its existing connect/load callback so failures can show the menu.
+	if (Params.Mode == EAppMode::CLI && Config.LastActiveConnection.IsValid()) {
 		auto Result = Connect(Config.LastActiveConnection);
 		if (!Result) {
 			LOG_CRITICAL("Failed to create database connection: %s", Result.error().Message.c_str());

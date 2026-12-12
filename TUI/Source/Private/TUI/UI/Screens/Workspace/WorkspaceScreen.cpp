@@ -3,6 +3,7 @@
 #include "TUI/UI/Screens/Workspace/Spaces/HomeSpace.h"
 #include "TUI/UI/Screens/Workspace/Spaces/InspectorSpace.h"
 #include "TUI/UI/Style/Theme.h"
+#include "TUI/UI/PopUps/Views/MoveEntityConfirmationPopUpView.h"
 #include "ftxui/component/component.hpp"
 #include "ftxui/screen/terminal.hpp"
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
@@ -60,6 +61,9 @@ CWorkspaceScreen::CWorkspaceScreen()
 		if (OnWorkspaceChanged) {
 			OnWorkspaceChanged();
 		}
+	};
+	Inspector->OnMoveRequested = [this](SMoveEntityInfo Info) {
+		if (OnMoveRequested) OnMoveRequested(std::move(Info));
 	};
 }
 

@@ -56,6 +56,36 @@ TResult<void> CProject::DeleteTask(const SEntityRef& Ref)
 	return {};
 }
 
+TResult<void> CProject::CaptureTask(std::weak_ptr<CTask> Task)
+{
+	if (Task.expired()) {
+		return TError(SError{
+			.Code = EErrorCode::InvalidData,
+			.Message = "Invalid task"
+		});
+	}
+
+	auto TaskPtr = Task.lock();
+	auto It = std::ranges::find_if(Tasks, [&TaskPtr](const std::shared_ptr<CTask>& Elem) {
+		return Elem->Id == TaskPtr->Id;
+	});
+
+	if (It != Tasks.end()) {
+		return TError(SError{
+			.Code = EErrorCode::InvalidData,
+			.Message = "Task already exists"
+		});
+	}
+
+	TaskPtr->SetNewProjectId(Id);
+	Tasks.push_back(TaskPtr);
+	if (OnTaskAdded) {
+		OnTaskAdded(TaskPtr);
+	}
+
+	return {};
+}
+
 SEntityMetrics CProject::GetChildrenMetrics() const
 {
 	SEntityMetrics Metrics;

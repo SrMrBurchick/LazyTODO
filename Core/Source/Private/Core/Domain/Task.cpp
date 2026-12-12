@@ -58,6 +58,37 @@ TResult<void> CTask::DeleteSubTask(const SEntityRef& Ref)
 	return {};
 }
 
+TResult<void> CTask::CaptureSubTask(std::weak_ptr<CSubTask> SubTask)
+{
+	if (SubTask.expired()) {
+		return TError(SError{
+			.Code = EErrorCode::InvalidData,
+			.Message = "Invalid subtask"
+		});
+	}
+
+	auto SubTaskPtr = SubTask.lock();
+	auto It = std::ranges::find_if(SubTasks, [&SubTaskPtr](const std::shared_ptr<CSubTask>& Elem) {
+		return Elem->Id == SubTaskPtr->Id;
+	});
+
+	if (It != SubTasks.end()) {
+		return TError(SError{
+			.Code = EErrorCode::InvalidData,
+			.Message = "Subtask already exists"
+		});
+	}
+
+	SubTaskPtr->SetNewParentTaskId(Id);
+	SubTasks.push_back(SubTaskPtr);
+	if (OnSubTaskAdded) {
+		OnSubTaskAdded(SubTaskPtr);
+	}
+
+	return {};
+
+}
+
 SEntityMetrics CTask::GetChildrenMetrics() const
 {
 	SEntityMetrics Metrics;

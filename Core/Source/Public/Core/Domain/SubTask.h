@@ -9,6 +9,12 @@ public:
 public:
 	virtual SEntityMetrics GetChildrenMetrics() const { return {}; }
 
+	void SetNewParentTaskId(const int NewParentTaskIdId)
+	{
+		// bIsDirty |= ParentTaskId != NewParentTaskIdId;
+		ParentTaskId = NewParentTaskIdId;
+	}
+
 public:
 	int ParentTaskId = -1;
 };

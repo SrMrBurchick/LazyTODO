@@ -83,7 +83,7 @@ public:
 	std::string Description;
 	EEntityState State = EEntityState::TODO;
 
-private:
+protected:
 	EEntityType Type;
 	bool bIsDirty = false;
 

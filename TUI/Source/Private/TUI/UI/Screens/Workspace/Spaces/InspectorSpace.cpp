@@ -1,13 +1,13 @@
 #include "TUI/UI/Screens/Workspace/Spaces/InspectorSpace.h"
 #include "TUI/UI/Style/Theme.h"
+#include "TUI/UI/PopUps/Views/MoveEntityConfirmationPopUpView.h"
+#include "TUI/UI/Components/MetricProgress.h"
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
 #include "ftxui/component/component.hpp"
 #include "ftxui/component/event.hpp"
 #include "ftxui/dom/node.hpp"
 #include <algorithm>
 #include <array>
-#include <cmath>
-#include <format>
 #include <utility>
 
 namespace {
@@ -16,51 +16,6 @@ using namespace ftxui;
 
 // Longest property label plus one column separating it from its value.
 constexpr int InspectorLabelWidth = sizeof("Parent Task");
-
-std::string FormatPercentage(float Percentage)
-{
-	auto Value = std::format("{:.1f}", Percentage);
-	if (Value.ends_with(".0")) {
-		Value.resize(Value.size() - 2);
-	}
-	return Value + "%";
-}
-
-// Only terminal-cell allocation happens here; percentages come from Core.
-class CSegmentedProgress : public Node {
-public:
-	explicit CSegmentedProgress(std::array<float, 3> Percentages) : Percentages(Percentages) {}
-	void ComputeRequirement() override { requirement_.min_y = 1; }
-	void SetBox(Box Area) override
-	{
-		Node::SetBox(Area);
-		const int Width = std::max(0, Area.x_max - Area.x_min + 1);
-		const std::array Colors{TUITheme::METRIC_COMPLETED, TUITheme::METRIC_IN_PROGRESS, TUITheme::METRIC_TODO};
-		Elements Segments;
-		float Cumulative = 0;
-		int Used = 0;
-		for (std::size_t Index = 0; Index < Percentages.size(); ++Index) {
-			if (Percentages[Index] <= 0) {
-				continue;
-			}
-			Cumulative += Percentages[Index];
-			const bool Last = std::none_of(Percentages.begin() + Index + 1, Percentages.end(), [](float Value) { return Value > 0; });
-			const int End = Last ? Width : std::clamp(static_cast<int>(std::lround(Width * Cumulative / 100.0f)), Used, Width);
-			if (End > Used) {
-				Segments.push_back(text(std::string(End - Used, ' ')) | bgcolor(Colors[Index]));
-			}
-			Used = End;
-		}
-		if (Segments.empty()) {
-			Segments.push_back(text(std::string(Width, ' ')) | bgcolor(TUITheme::METRIC_EMPTY));
-		}
-		children_ = {hbox(std::move(Segments))};
-		children_[0]->ComputeRequirement();
-		children_[0]->SetBox(Area);
-	}
-private:
-	std::array<float, 3> Percentages;
-};
 
 Element RenderMetrics(const SEntityMetrics& Metrics)
 {
@@ -83,7 +38,7 @@ Element RenderMetrics(const SEntityMetrics& Metrics)
 	const std::array Labels{"Done", "Active", "TODO"};
 	for (std::size_t Index = 0; Index < Percentages.size(); ++Index) {
 		if (Percentages[Index] > 0) {
-			Legend.push_back(text("● " + FormatPercentage(Percentages[Index]) + " " + Labels[Index]) | color(Colors[Index]));
+			Legend.push_back(text("● " + FormatMetricPercentage(Percentages[Index]) + " " + Labels[Index]) | color(Colors[Index]));
 		}
 	}
 	return vbox({
@@ -91,8 +46,8 @@ Element RenderMetrics(const SEntityMetrics& Metrics)
 		flexbox({Pair(Metric("TOTAL", Metrics.TotalCount, TUITheme::TEXT_PRIMARY), Metric("DONE", Metrics.CompletedCount, Colors[0])),
 			Pair(Metric("ACTIVE", Metrics.InProgressCount, Colors[1]), Metric("TODO", Metrics.TODOCount, Colors[2]))}, Config),
 		hbox({text("Progress") | color(TUITheme::TEXT_SECONDARY), filler(),
-			text(FormatPercentage(Percentages[0])) | color(TUITheme::TEXT_PRIMARY)}),
-		std::make_shared<CSegmentedProgress>(Metrics.TotalCount > 0 ? Percentages : std::array<float, 3>{}),
+			text(FormatMetricPercentage(Percentages[0])) | color(TUITheme::TEXT_PRIMARY)}),
+		RenderMetricProgress(Metrics),
 		Metrics.TotalCount > 0 ? flexbox(std::move(Legend), Config) : TUITheme::Muted(text("No tasks"))
 	});
 }
@@ -163,10 +118,17 @@ CInspectorSpace::CInspectorSpace()
 	  }, .bCompact = true, .ItemColors = {TUITheme::STATUS_TODO, TUITheme::STATUS_ACTIVE, TUITheme::STATUS_COMPLETED}}),
 	  ProjectInput({.Label = "Project:", .LabelWidth = InspectorLabelWidth, .OnSelectionChanged = [this](int) {
 		  if (!bRefreshing) {
-			  RefreshParentTasks();
+			  if (HasType(EEntityType::Task)) {
+				  RequestTaskMove();
+			  } else {
+				  RefreshParentTasks();
+			  }
 		  }
 	  }, .bCompact = true}),
-	  ParentTaskInput({.Label = "Parent Task:", .LabelWidth = InspectorLabelWidth, .bCompact = true})
+	  ParentTaskInput({.Label = "Parent Task:", .LabelWidth = InspectorLabelWidth, .bCompact = true,
+		.OnSelectionConfirmed = [this](int) {
+			if (!bRefreshing) RequestSubTaskMove();
+		}})
 {
 	Add(ftxui::Container::Vertical({
 		TitleInput.GetComponent(),
@@ -196,7 +158,14 @@ void CInspectorSpace::SetItem(const SWorkspaceListEntry* Entry, std::string NewP
 	if (bChanged) {
 		Refresh();
 		FocusedField = 0;
+	} else {
+		RestoreRelationships();
 	}
+}
+
+void CInspectorSpace::RestoreRelationships()
+{
+	const bool bWasRefreshing = std::exchange(bRefreshing, true);
 	std::vector<std::string> Projects{"Standalone"};
 	int Selected = 0;
 	for (const auto& Project : Relationships.Projects) {
@@ -205,10 +174,9 @@ void CInspectorSpace::SetItem(const SWorkspaceListEntry* Entry, std::string NewP
 		}
 		Projects.push_back(Project.Name);
 	}
-	bRefreshing = true;
 	ProjectInput.SetItems(std::move(Projects), Selected);
-	bRefreshing = false;
 	RefreshParentTasks(Relationships.ParentTaskId);
+	bRefreshing = bWasRefreshing;
 }
 
 void CInspectorSpace::Refresh()
@@ -220,6 +188,7 @@ void CInspectorSpace::Refresh()
 		if (!HasType(EEntityType::Project)) {
 			StateInput.SetSelectedIndex(static_cast<int>(Model->State.GetData()));
 		}
+		RestoreRelationships();
 		bRefreshing = false;
 	}
 }
@@ -251,6 +220,7 @@ std::optional<int> CInspectorSpace::GetSelectedParentTaskId() const
 
 void CInspectorSpace::RefreshParentTasks(std::optional<int> ParentTaskId)
 {
+	const bool bWasRefreshing = std::exchange(bRefreshing, true);
 	const auto ProjectId = GetSelectedProjectId();
 	std::vector<std::string> Names;
 	int Selected = 0;
@@ -265,6 +235,49 @@ void CInspectorSpace::RefreshParentTasks(std::optional<int> ParentTaskId)
 		}
 	}
 	ParentTaskInput.SetItems(std::move(Names), Selected);
+	bRefreshing = bWasRefreshing;
+}
+
+std::string CInspectorSpace::ProjectName(int ProjectId) const
+{
+	if (ProjectId == -1) return "Standalone Tasks";
+	const auto Project = std::ranges::find(Relationships.Projects, ProjectId, &SInspectorProjectOption::Id);
+	return Project != Relationships.Projects.end() ? Project->Name : "Unavailable Project";
+}
+
+std::string CInspectorSpace::TaskPath(int TaskId) const
+{
+	const auto Task = std::ranges::find(Relationships.Tasks, TaskId, &SInspectorTaskOption::Id);
+	return Task != Relationships.Tasks.end() ? ProjectName(Task->ProjectId.value_or(-1)) + " / " + Task->Name : "Unavailable Task";
+}
+
+void CInspectorSpace::RequestTaskMove()
+{
+	const auto Model = Item.lock();
+	const auto Task = Model ? std::dynamic_pointer_cast<CTask>(Model->GetSource().lock()) : nullptr;
+	if (!Task || Task->Id <= 0) {
+		RestoreRelationships();
+		return;
+	}
+	const int DestinationId = GetSelectedProjectId().value_or(-1);
+	if (DestinationId == Task->ProjectId) return;
+	SMoveEntityInfo Info{{Task->Id, EEntityType::Task}, DestinationId, Model->Title.GetData(),
+		ProjectName(Task->ProjectId), ProjectName(DestinationId)};
+	// Selection is a request, not a mutation. Reset before opening a modal, under the refresh guard.
+	RestoreRelationships();
+	if (OnMoveRequested) OnMoveRequested(std::move(Info));
+}
+
+void CInspectorSpace::RequestSubTaskMove()
+{
+	const auto Model = Item.lock();
+	const auto SubTask = Model ? std::dynamic_pointer_cast<CSubTask>(Model->GetSource().lock()) : nullptr;
+	const auto DestinationId = GetSelectedParentTaskId();
+	if (!SubTask || SubTask->Id <= 0 || !DestinationId || *DestinationId <= 0 || *DestinationId == SubTask->ParentTaskId) return;
+	SMoveEntityInfo Info{{SubTask->Id, EEntityType::SubTask}, *DestinationId, Model->Title.GetData(),
+		TaskPath(SubTask->ParentTaskId), TaskPath(*DestinationId)};
+	RestoreRelationships();
+	if (OnMoveRequested) OnMoveRequested(std::move(Info));
 }
 
 bool CInspectorSpace::OnEvent(ftxui::Event Input)

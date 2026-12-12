@@ -18,6 +18,8 @@ struct SComboBoxViewParams {
 	// Borderless, one-row presentation. Dropdowns remain bounded overlays.
 	bool bCompact = false;
 	std::vector<ftxui::Color> ItemColors;
+	// User acceptance, including reselecting the same entry; never emitted by setters.
+	std::function<void(int)> OnSelectionConfirmed;
 };
 
 class CComboBoxView {

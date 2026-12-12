@@ -1,6 +1,8 @@
 #include "TUI/Database/SQLiteDatabase.h"
 #include "TUI/System/Logger.h"
 #include "SQLQueries.hpp"
+#include <memory>
+
 
 
 bool CSQLiteDatabase::IsConnectedTo(const SDatabaseConnectionParams& Params) const
@@ -495,8 +497,6 @@ TResult<int64_t> CSQLiteDatabase::Add(const CEntity& InEntity)
 	return {sqlite3_last_insert_rowid(Connection)};
 }
 
-#include <memory>
-
 TResult<void> CSQLiteDatabase::Delete(const SEntityRef& InEntity)
 {
     std::string_view Query;
@@ -517,6 +517,7 @@ TResult<void> CSQLiteDatabase::Delete(const SEntityRef& InEntity)
                 .Message = "Unknown entity type"
             });
     }
+
 
     auto MakeError = [](const std::string& InMessage) -> TResult<void> {
         LOG_CRITICAL("%s", InMessage.c_str());
@@ -603,4 +604,47 @@ TResult<void> CSQLiteDatabase::Delete(const SEntityRef& InEntity)
     }
 
     return {};
+}
+
+TResult<void> CSQLiteDatabase::Move(const SEntityRef& EntityRef, const int NewId)
+{
+    std::string_view Query;
+
+    switch (EntityRef.Type) {
+        case EEntityType::Task:
+            Query = SQL::Scripts::Sqlite::Procedures::Tasks::Move;
+            break;
+        case EEntityType::SubTask:
+            Query = SQL::Scripts::Sqlite::Procedures::Subtasks::Move;
+            break;
+        default:
+            return TError(SError{
+                .Code = EErrorCode::InvalidData,
+                .Message = "Unknown entity type"
+            });
+    }
+
+	sqlite3_stmt* Statement = nullptr;
+	sqlite3_prepare(Connection, Query.data(), Query.size(), &Statement, nullptr);
+	sqlite3_bind_int64(
+		Statement,
+		sqlite3_bind_parameter_index(Statement, ":targetId"),
+		EntityRef.Id
+	);
+	sqlite3_bind_int64(
+		Statement,
+		sqlite3_bind_parameter_index(Statement, ":newId"),
+		NewId
+	);
+
+	if (sqlite3_step(Statement) != SQLITE_DONE) {
+		std::string Error = sqlite3_errmsg(Connection);
+		LOG_CRITICAL("%s", Error.c_str());
+		return TError(SError{
+			.Code = EErrorCode::DatabaseError,
+			.Message = Error
+		});
+	}
+
+	return {};
 }

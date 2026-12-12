@@ -138,6 +138,118 @@ TResult<void> CWorkspace::LoadSubTasks(const std::vector<CSubTask>& SubTasks)
 	return {};
 }
 
+TResult<void> CWorkspace::MoveTask(const int TaskId, const int ProjectId)
+{
+	auto TargetTaskResult = FindTask(TaskId);
+	if (!TargetTaskResult) {
+		return TError(SError{
+			.Code = EErrorCode::InvalidData,
+			.Message = TargetTaskResult.error().Message
+		});
+	}
+
+	const int PrevProjectId = TargetTaskResult.value()->ProjectId;
+	auto PrevProjectResult = FindProject(PrevProjectId);
+	auto TargetProjectResult = FindProject(ProjectId);
+
+	if (PrevProjectId == ProjectId) {
+		return {};
+	}
+
+	if (PrevProjectId >= 0) {
+		if (!PrevProjectResult) {
+			return TError(SError {
+				.Code = EErrorCode::InvalidData,
+				.Message = PrevProjectResult.error().Message
+			});
+		}
+
+		SEntityRef Ref = {
+			.Id = TaskId,
+			.Type = EEntityType::Task
+		};
+
+		auto Result = PrevProjectResult.value()->DeleteTask(Ref);
+		if (!Result) {
+			return Result;
+		}
+	} else {
+		auto It = std::ranges::find_if(StandaloneTasks, [TaskId](const std::shared_ptr<CTask>& Elem) {
+			return Elem->Id == TaskId;
+		});
+
+		if (It != StandaloneTasks.end()) {
+			auto RemovedTask = *It;
+			StandaloneTasks.erase(It);
+			if (OnStandaloneTaskRemoved) {
+				OnStandaloneTaskRemoved(RemovedTask);
+			}
+		}
+	}
+	
+	if (ProjectId >= 0) {
+		if (!TargetProjectResult) {
+			return TError(SError {
+				.Code = EErrorCode::InvalidData,
+				.Message = TargetProjectResult.error().Message
+			});
+		}
+	
+		return TargetProjectResult.value()->CaptureTask(TargetTaskResult.value());
+	} else {
+		TargetTaskResult.value()->SetNewProjectId(PrevProjectId);
+		StandaloneTasks.push_back(TargetTaskResult.value());
+		if (OnStandaloneTaskAdded) {
+			OnStandaloneTaskAdded(TargetTaskResult.value());
+		}
+	}
+
+	return {};
+}
+
+TResult<void> CWorkspace::MoveSubTask(const int SubTaskId, const int ParentTaskId)
+{
+	auto TargetSubTaskResult = FindSubTask(SubTaskId);
+	if (!TargetSubTaskResult) {
+		return TError(SError{
+			.Code = EErrorCode::InvalidData,
+			.Message = TargetSubTaskResult.error().Message
+		});
+	}
+
+	const int PrevTaskId = TargetSubTaskResult.value()->ParentTaskId;
+	auto PrevTaskResult = FindTask(PrevTaskId);
+	if (!PrevTaskResult) {
+		return TError(SError{
+			.Code = EErrorCode::InvalidData,
+			.Message = PrevTaskResult.error().Message
+		});
+	}
+
+	auto TargetTaskResult = FindTask(ParentTaskId);
+	if (!TargetTaskResult) {
+		return TError(SError{
+			.Code = EErrorCode::InvalidData,
+			.Message = TargetTaskResult.error().Message
+		});
+	}
+
+	if (PrevTaskId == ParentTaskId) {
+		return {};
+	}
+
+	SEntityRef Ref {
+		.Id = SubTaskId,
+		.Type = EEntityType::SubTask
+	};
+	auto Result = PrevTaskResult.value()->DeleteSubTask(Ref);
+	if (!Result) {
+		return Result;
+	}
+	
+	return TargetTaskResult.value()->CaptureSubTask(TargetSubTaskResult.value());
+}
+
 TResult<void> CWorkspace::AddProject(const CProject& Entity)
 {
 	auto Result = FindProject(Entity.Id);

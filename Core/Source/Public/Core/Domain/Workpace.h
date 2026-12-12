@@ -25,6 +25,9 @@ public:
 	TResult<void> LoadTasks(const std::vector<CTask>& Tasks);
 	TResult<void> LoadSubTasks(const std::vector<CSubTask>& SubTasks);
 
+	TResult<void> MoveTask(const int TaskId, const int ProjectId);
+	TResult<void> MoveSubTask(const int SubTaskId, const int ParentTaskId);
+
 	void Clear();
 	void Reset();
 

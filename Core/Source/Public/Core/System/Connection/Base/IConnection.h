@@ -17,6 +17,7 @@ public:
 	virtual TResult<void> Update(const CEntity& Entity) = 0;
 	virtual TResult<void> Delete(const SEntityRef& EntityRef) = 0;
 	virtual TResult<void> LoadWorkspace(CWorkspace& Workspace) = 0;
+	virtual TResult<void> Move(const SEntityRef& EntityRef, const int NewId) = 0;
 
 protected:
 	SConnection Connection;

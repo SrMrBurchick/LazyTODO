@@ -22,6 +22,7 @@ public:
 	virtual TResult<void> Update(const CEntity& InEntity) override;
 	virtual TResult<int64_t> Add(const CEntity& InEntity) override;
 	virtual TResult<void> Delete(const SEntityRef& InEntity) override;
+	virtual TResult<void> Move(const SEntityRef& EntityRef, const int NewId) override;
 
 	EDatabaseType GetType() const override
 	{

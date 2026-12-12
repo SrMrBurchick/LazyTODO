@@ -20,6 +20,8 @@ public:
     TResult<void> AddSubTask(CSubTask& SubTask);
 	TResult<void> AddEntity(CEntity* Entity);
 	TResult<void> Delete(const SEntityRef& Ref);
+	TResult<void> MoveTask(const int TaskId, const int ProjectId);
+	TResult<void> MoveSubTask(const int SubTaskId, const int ParentTaskId);
 
 	TResult<void> LoadActiveConnectionWorkspace();
 	TResult<void> CheckHealth();

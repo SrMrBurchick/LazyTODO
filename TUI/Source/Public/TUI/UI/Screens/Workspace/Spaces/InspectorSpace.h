@@ -8,6 +8,7 @@
 
 class CEntityViewModel;
 enum class EEntityType;
+struct SMoveEntityInfo;
 
 struct SInspectorProjectOption {
 	int Id;
@@ -42,6 +43,7 @@ public:
 
 public:
 	FOnContentChangedDelegate OnContentChanged;
+	std::function<void(SMoveEntityInfo)> OnMoveRequested;
 
 private:
 	const char* GetTitle() const override { return "Inspect"; }
@@ -51,6 +53,11 @@ private:
 	bool OnEvent(ftxui::Event Input) override;
 	bool HasType(EEntityType Type) const;
 	void RefreshParentTasks(std::optional<int> ParentTaskId = {});
+	void RestoreRelationships();
+	void RequestTaskMove();
+	void RequestSubTaskMove();
+	std::string ProjectName(int ProjectId) const;
+	std::string TaskPath(int TaskId) const;
 
 	std::weak_ptr<CEntityViewModel> Item;
 	std::string Path;

@@ -16,6 +16,13 @@ public:
 
 	TResult<void> AddSubTask(const CSubTask& SubTask);
 	TResult<void> DeleteSubTask(const SEntityRef& Ref);
+	TResult<void> CaptureSubTask(std::weak_ptr<CSubTask> SubTask);
+
+	void SetNewProjectId(const int NewProjectId)
+	{
+		// bIsDirty |= ProjectId != NewProjectId;
+		ProjectId = NewProjectId;
+	}
 
 public:
 	virtual SEntityMetrics GetChildrenMetrics() const override;

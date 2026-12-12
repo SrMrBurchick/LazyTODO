@@ -145,6 +145,62 @@ TResult<void> CApplication::Delete(const SEntityRef& Ref)
 	return Workspace.Delete(Ref);
 }
 
+TResult<void> CApplication::MoveTask(const int TaskId, const int ProjectId)
+{
+	auto ActiveConnection = ConnectionsManager.GetActiveConnection();
+	if (!ActiveConnection) {
+		return TError(SError{
+			.Code = EErrorCode::ConnectionFailed,
+			.Message = "Connection is not initialized"
+		});
+	}
+
+	SEntityRef Ref {
+		.Id = TaskId,
+		.Type = EEntityType::Task
+	};
+
+	auto Result = ActiveConnection.value()->Move(Ref, ProjectId);
+	if (!Result) {
+		return Result;
+	}
+
+	Result = Workspace.MoveTask(TaskId, ProjectId);
+	if (!Result) {
+		return Result;
+	}
+
+	return {};
+}
+
+TResult<void> CApplication::MoveSubTask(const int SubTaskId, const int ParentTaskId)
+{
+	auto ActiveConnection = ConnectionsManager.GetActiveConnection();
+	if (!ActiveConnection) {
+		return TError(SError{
+			.Code = EErrorCode::ConnectionFailed,
+			.Message = "Connection is not initialized"
+		});
+	}
+
+	SEntityRef Ref {
+		.Id = SubTaskId,
+		.Type = EEntityType::SubTask
+	};
+
+	auto Result = ActiveConnection.value()->Move(Ref, ParentTaskId);
+	if (!Result) {
+		return Result;
+	}
+
+	Result = Workspace.MoveSubTask(SubTaskId, ParentTaskId);
+	if (!Result) {
+		return Result;
+	}
+
+	return {};
+}
+
 TResult<void> CApplication::Initialize()
 {
 	auto Result = InitializePlatform();

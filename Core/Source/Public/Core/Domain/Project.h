@@ -15,6 +15,7 @@ public:
 
 	TResult<void> AddTask(const CTask& Task);
 	TResult<void> DeleteTask(const SEntityRef& Ref);
+	TResult<void> CaptureTask(std::weak_ptr<CTask> Task);
 
 public:
 	virtual SEntityMetrics GetChildrenMetrics() const override;

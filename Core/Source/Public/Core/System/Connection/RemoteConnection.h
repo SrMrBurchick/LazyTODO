@@ -13,4 +13,5 @@ public:
 	virtual TResult<void> Update(const CEntity& Entity) override;
 	virtual TResult<void> Delete(const SEntityRef& EntityRef) override;
 	virtual TResult<void> LoadWorkspace(CWorkspace& Workspace) override;
+	virtual TResult<void> Move(const SEntityRef& EntityRef, const int NewId) override;
 } ;

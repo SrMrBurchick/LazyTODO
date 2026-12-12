@@ -12,6 +12,7 @@ class CContentSpace;
 class CInspectorSpace;
 struct SWorkspaceEntityContext;
 struct SWorkspaceNavigationContext;
+struct SMoveEntityInfo;
 
 enum class EWorkspaceSpace {
 	Home,
@@ -27,6 +28,7 @@ public:
 	std::function<void()> OnCreateEntityRequested;
 	std::function<void(const SWorkspaceNavigationContext&)> OnContextCreateEntityRequested;
 	std::function<void()> OnWorkspaceChanged;
+	std::function<void(SMoveEntityInfo)> OnMoveRequested;
 
 	// Both ViewModels must outlive the binding.
 	void BindToSource(CWorkspaceViewModel* Source, CSavingComponentViewModel* SavingSource);

@@ -79,12 +79,7 @@ TResult<void> CLocalConnection::Delete(const SEntityRef& EntityRef)
 		});
 	}
 
-	auto Reslut = DatabaseInst->Delete(EntityRef);
-	if (!Reslut){
-		return Reslut;
-	}
-
-	return {};
+	return DatabaseInst->Delete(EntityRef);
 }
 
 TResult<void> CLocalConnection::LoadWorkspace(CWorkspace& Workspace)
@@ -156,6 +151,18 @@ TResult<void> CLocalConnection::LoadWorkspace(CWorkspace& Workspace)
 	return {};
 }
 
+TResult<void> CLocalConnection::Move(const SEntityRef& EntityRef, const int NewId)
+{
+	auto DatabaseInst = Database.lock();
+	if (!DatabaseInst) {
+		return TError(SError{
+			.Code = EErrorCode::DatabaseError,
+			.Message = "Database is not connected"
+		});
+	}
+
+	return DatabaseInst->Move(EntityRef, NewId);
+}
 
 TResult<void> CLocalConnection::ConnectDatabase(std::weak_ptr<IDatabase>& DatabasePtr)
 {

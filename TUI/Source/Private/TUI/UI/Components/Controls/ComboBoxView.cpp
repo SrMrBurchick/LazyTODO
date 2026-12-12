@@ -252,9 +252,18 @@ private:
 			return false;
 		}
 		const int PreviousIndex = SelectedIndex;
+		const bool bWasOpen = bOpen;
 		const bool bHandled = ComponentBase::OnEvent(Input);
+		const bool bConfirmed = bWasOpen && !bOpen && bHandled &&
+			(Input == ftxui::Event::Return || Input == ftxui::Event::Character(' ') ||
+			 (Input.is_mouse() && Input.mouse().button == ftxui::Mouse::Left && Input.mouse().motion == ftxui::Mouse::Pressed));
+		const int ConfirmedIndex = SelectedIndex;
 		const bool bKeepListFocus = bOpen && (Input == ftxui::Event::ArrowUp || Input == ftxui::Event::ArrowDown);
 		NotifySelectionChanged(PreviousIndex);
+		if (bConfirmed && Params.OnSelectionConfirmed) {
+			auto Callback = Params.OnSelectionConfirmed;
+			Callback(ConfirmedIndex);
+		}
 		return bHandled || bKeepListFocus;
 	}
 

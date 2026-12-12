@@ -7,9 +7,11 @@
 #include "TUI/UI/PopUps/Views/SaveChangesPopUpView.h"
 #include "TUI/UI/PopUps/Views/CreateEntityPopUpView.h"
 #include "TUI/UI/PopUps/Views/DeleteEntityPopUpView.h"
+#include "TUI/UI/PopUps/Views/MoveEntityConfirmationPopUpView.h"
 #include "TUI/UI/PopUps/Connection/Flow/NewConnectionFlow.h"
 #include "TUI/UI/PopUps/Connection/Views/ConfiguredConnectionsPopUpView.h"
 #include "TUI/UI/Screens/Workspace/WorkspaceScreen.h"
+#include "TUI/UI/Screens/Overview/OverviewScreen.h"
 #include "TUI/UI/Views/MainMenuView.h"
 #include "TUI/UI/Views/WorkspaceListView.h"
 #include "TUI/UI/PopUps/Connection/Model/NewConnectionDraft.h"
@@ -120,15 +122,33 @@ CTUIUserInterface::~CTUIUserInterface()
 	
 }
 
+TResult<void> CTUIUserInterface::OnMoveTaskConfirmed(const int TaskId, const int ProjectId)
+{
+	return Context.Application.MoveTask(TaskId, ProjectId);
+}
+
+TResult<void> CTUIUserInterface::OnMoveSubTaskConfirmed(const int SubTaskId, const int ParentTaskId)
+{
+	return Context.Application.MoveSubTask(SubTaskId, ParentTaskId);
+}
+
 void CTUIUserInterface::Run(const SApplicationParams&)
 {
 	auto Screen = ftxui::App::Fullscreen();
-	enum { MainMenuScreen, WorkspaceScreen };
+	enum { MainMenuScreen, OverviewScreen, WorkspaceScreen };
 	int ActiveScreen = MainMenuScreen;
+	bool bWorkspaceLoaded = false;
 	auto MainMenu = ftxui::Make<CMainMenuView>();
 	MainMenu->RefreshItems(Config.LastActiveConnection.IsValid());
 	auto Workspace = ftxui::Make<CWorkspaceScreen>();
-	auto Root = ftxui::Container::Tab({MainMenu, Workspace}, &ActiveScreen);
+	auto Overview = ftxui::Make<COverviewScreen>();
+	const auto OpenMainMenu = [&] {
+		MainMenu->RefreshItems(Config.LastActiveConnection.IsValid());
+		ActiveScreen = MainMenuScreen;
+	};
+	Overview->OnWorkspaceRequested = [&ActiveScreen] { ActiveScreen = WorkspaceScreen; };
+	Overview->OnMainMenuRequested = OpenMainMenu;
+	auto Root = ftxui::Container::Tab({MainMenu, Overview, Workspace}, &ActiveScreen);
 	auto PopUp = ftxui::Make<CPopUp>(Root);
 	auto& ContextRef = Context;
 	auto* NotificationViewPtr = &NotificationView;
@@ -184,7 +204,8 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 		}
 	};
 
-	OnConnectionSelected = [NotificationViewPtr, &ActiveScreen, &Workspace, ContextRef](const SConnection& Connection) {
+	OnConnectionSelected = [NotificationViewPtr, &ActiveScreen, &Workspace, &bWorkspaceLoaded, ContextRef](const SConnection& Connection) {
+		bWorkspaceLoaded = false;
 		auto Result = ContextRef.Application.Connect(Connection);
 		if (!Result) {
 			LOG_WARNING("Failed to connect: %s", Result.error().Message.c_str());
@@ -200,10 +221,33 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 		}
 		
 		Workspace->Refresh();
-		ActiveScreen = WorkspaceScreen;
+		bWorkspaceLoaded = true;
+		ActiveScreen = OverviewScreen;
 	};
 
 	Workspace->OnNewConnectionRequested = [&] { NewConnectionFlow.Start(); };
+	Workspace->OnMoveRequested = [this, &PopUp, &NotificationViewPtr](SMoveEntityInfo Info) {
+		if (PopUp->IsOpen()) return;
+		const auto Target = Info.Target;
+		const int DestinationId = Info.DestinationId;
+		PopUp->Open(std::make_shared<CMoveEntityConfirmationPopUpView>(std::move(Info), [this, Target, DestinationId, &NotificationViewPtr] {
+			if (Target.Type == EEntityType::Task) {
+				auto Result = OnMoveTaskConfirmed(Target.Id, DestinationId);
+				if (!Result) {
+					NotificationViewPtr->ShowError("Entity Move", Result.error().Message);
+				} else {
+					NotificationViewPtr->ShowSuccess("Entity Move", "Successfulyy moved");
+				}
+			} else if (Target.Type == EEntityType::SubTask) {
+				auto Result = OnMoveSubTaskConfirmed(Target.Id, DestinationId);
+				if (!Result) {
+					NotificationViewPtr->ShowError("Entity Move", Result.error().Message);
+				} else {
+					NotificationViewPtr->ShowSuccess("Entity Move", "Successfulyy moved");
+				}
+			}
+		}));
+	};
 	auto OpenCreateEntityPopUp = [&](SCreateEntityContext CreationContext) {
 		if (PopUp->IsOpen()) {
 			return;
@@ -238,18 +282,16 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 		}
 	};
 	Workspace->BindToSource(&Context.WorkspaceViewModel, &Context.SavingComponentViewModel);
+	Overview->BindToSource(&Context.WorkspaceViewModel, &Context.SavingComponentViewModel);
 
 	MainMenu->OnAction = [&](EMainMenuAction Action) {
 		switch (Action) {
 		case EMainMenuAction::Continue:
-			if (auto Result = ContextRef.Application.LoadActiveConnectionWorkspace()) {
-				Workspace->Refresh();
-				ActiveScreen = WorkspaceScreen;
-				NotificationViewPtr->ShowInfo("Workspace", "Succesfyly loaded");
-			} else {
-				LOG_WARNING("Failed to load workspace: %s", Result.error().Message.c_str());
-				NotificationViewPtr->ShowWarning("Failed to load workspace", Result.error().Message);
-			} 
+			if (bWorkspaceLoaded) {
+				ActiveScreen = OverviewScreen;
+			} else if (Config.LastActiveConnection.IsValid() && OnConnectionSelected) {
+				OnConnectionSelected(Config.LastActiveConnection);
+			}
 			break;
 		case EMainMenuAction::Open: {
 			const auto Configured = Config.GetConfiguredConnections();
@@ -283,6 +325,10 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 		}
 		
 	};
+	// Restore once, before the first frame. Later visits to Main Menu do not restore again.
+	if (Config.LastActiveConnection.IsValid()) {
+		OnConnectionSelected(Config.LastActiveConnection);
+	}
 	Screen.Loop(CTextInputView::WithInputModes(ftxui::CatchEvent(NotificationView.Wrap(CComboBoxView::WithOverlays(PopUp)), [&](ftxui::Event Input) {
 		if (PopUp->IsOpen()) {
 			return false;
@@ -322,12 +368,16 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 			return true;
 		}
 		if (ActiveScreen == WorkspaceScreen && Input == ftxui::Event::Escape) {
-			MainMenu->RefreshItems(Config.LastActiveConnection.IsValid());
-			ActiveScreen = MainMenuScreen;
+			ActiveScreen = OverviewScreen;
+			return true;
+		}
+		if (ActiveScreen == OverviewScreen && Input == ftxui::Event::Escape) {
+			OpenMainMenu();
 			return true;
 		}
 		return false;
 	})));
 	NewConnectionFlow.OnConfirmed = {};
 	NewConnectionFlow.Cancel();
+	OnConnectionSelected = {};
 }

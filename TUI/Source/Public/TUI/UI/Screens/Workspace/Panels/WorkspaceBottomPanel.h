@@ -4,5 +4,5 @@
 
 class CWorkspaceBottomPanel {
 public:
-	ftxui::Element Render(const char* Navigation) const;
+	ftxui::Element Render(const char* Navigation, const char* Shortcuts = "Ctrl+S Save  n new  Ctrl+n type  Esc overview  Tab switch  p connection  q quit") const;
 };

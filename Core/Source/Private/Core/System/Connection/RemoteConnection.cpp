@@ -41,3 +41,8 @@ TResult<void> CRemoteConnection::LoadWorkspace(CWorkspace& Workspace)
 {
 	return {};
 }
+
+TResult<void> CRemoteConnection::Move(const SEntityRef &EntityRef, const int NewId)
+{
+	return {};
+}

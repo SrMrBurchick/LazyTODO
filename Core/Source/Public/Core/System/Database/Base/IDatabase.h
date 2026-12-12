@@ -27,5 +27,6 @@ public:
 	virtual TResult<int64_t> Add(const CEntity& InEntity) = 0;
 	virtual TResult<void> Delete(const SEntityRef& InEntity) = 0;
 	virtual EDatabaseType GetType() const = 0;
+	virtual TResult<void> Move(const SEntityRef& EntityRef, const int NewId) = 0;
 	/** ~App */
 };
