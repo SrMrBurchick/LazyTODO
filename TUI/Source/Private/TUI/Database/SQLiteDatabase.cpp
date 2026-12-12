@@ -495,42 +495,112 @@ TResult<int64_t> CSQLiteDatabase::Add(const CEntity& InEntity)
 	return {sqlite3_last_insert_rowid(Connection)};
 }
 
+#include <memory>
+
 TResult<void> CSQLiteDatabase::Delete(const SEntityRef& InEntity)
 {
-	std::string_view Query;
-	switch (InEntity.Type) {
-		case EEntityType::Project:
-			Query = SQL::Scripts::Sqlite::Procedures::Projects::Delete;
-			break;
-		case EEntityType::Task:
-			Query = SQL::Scripts::Sqlite::Procedures::Tasks::Delete;
-			break;
-		case EEntityType::SubTask:
-			Query = SQL::Scripts::Sqlite::Procedures::Subtasks::Delete;
-			break;
-		default:
-			return TError(SError{
-				.Code = EErrorCode::InvalidData,
-				.Message = "Unknown entity type"
-			});
-	}
+    std::string_view Query;
 
-	sqlite3_stmt* Statement = nullptr;
-	sqlite3_prepare(Connection, Query.data(), Query.size(), &Statement, nullptr);
-	sqlite3_bind_int64(
-		Statement,
-		sqlite3_bind_parameter_index(Statement, ":targetId"),
-		InEntity.Id
-	);
+    switch (InEntity.Type) {
+        case EEntityType::Project:
+            Query = SQL::Scripts::Sqlite::Procedures::Projects::Delete;
+            break;
+        case EEntityType::Task:
+            Query = SQL::Scripts::Sqlite::Procedures::Tasks::Delete;
+            break;
+        case EEntityType::SubTask:
+            Query = SQL::Scripts::Sqlite::Procedures::Subtasks::Delete;
+            break;
+        default:
+            return TError(SError{
+                .Code = EErrorCode::InvalidData,
+                .Message = "Unknown entity type"
+            });
+    }
 
-	if (sqlite3_step(Statement) != SQLITE_DONE) {
-		std::string Error = sqlite3_errmsg(Connection);
-		LOG_CRITICAL("%s", Error.c_str());
-		return TError(SError{
-			.Code = EErrorCode::DatabaseError,
-			.Message = Error
-		});
-	}
+    auto MakeError = [](const std::string& InMessage) -> TResult<void> {
+        LOG_CRITICAL("%s", InMessage.c_str());
 
-	return {};
+        return TError(SError{
+            .Code = EErrorCode::DatabaseError,
+            .Message = InMessage
+        });
+    };
+
+    if (sqlite3_exec(Connection, "SAVEPOINT DeleteEntity;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+        return MakeError(sqlite3_errmsg(Connection));
+    }
+
+    auto Rollback = [&]() {
+        if (sqlite3_exec( Connection, "ROLLBACK TO SAVEPOINT DeleteEntity;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+            LOG_CRITICAL("%s", sqlite3_errmsg(Connection));
+            return;
+        }
+
+        if (sqlite3_exec( Connection, "RELEASE SAVEPOINT DeleteEntity;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+            LOG_CRITICAL("%s", sqlite3_errmsg(Connection));
+        }
+    };
+
+    auto ExecuteScript = [&]() -> TResult<void> {
+        const char* Current = Query.data();
+        const char* End = Current + Query.size();
+
+        while (Current < End) {
+            sqlite3_stmt* RawStatement = nullptr;
+            const char* Tail = nullptr;
+
+            const int PrepareResult = sqlite3_prepare_v2(
+                Connection,
+                Current,
+                static_cast<int>(End - Current),
+                &RawStatement,
+                &Tail
+            );
+
+            std::unique_ptr<sqlite3_stmt,decltype(&sqlite3_finalize)> Statement(RawStatement, sqlite3_finalize);
+
+            if (PrepareResult != SQLITE_OK) {
+                return MakeError(sqlite3_errmsg(Connection));
+            }
+
+            Current = Tail;
+
+            // Skip whitespace and SQL comments.
+            if (!Statement) {
+                continue;
+            }
+
+            const int ParameterIndex = sqlite3_bind_parameter_index(Statement.get(), ":targetId");
+
+            if (ParameterIndex == 0) {
+                return MakeError("Missing :targetId parameter");
+            }
+
+            if (sqlite3_bind_int64(Statement.get(), ParameterIndex, InEntity.Id) != SQLITE_OK) {
+                return MakeError(sqlite3_errmsg(Connection));
+            }
+
+            if (sqlite3_step(Statement.get()) != SQLITE_DONE) {
+                return MakeError(sqlite3_errmsg(Connection));
+            }
+        }
+
+        return {};
+    };
+
+    auto Result = ExecuteScript();
+
+    if (!Result) {
+        Rollback();
+        return Result;
+    }
+
+    if (sqlite3_exec(Connection, "RELEASE SAVEPOINT DeleteEntity;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+        std::string Error = sqlite3_errmsg(Connection);
+        Rollback();
+        return MakeError(Error);
+    }
+
+    return {};
 }
