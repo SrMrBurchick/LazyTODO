@@ -25,6 +25,7 @@ public:
 	std::function<void(const SWorkspaceEntityContext&)> OnDeleteRequested;
 	std::function<void()> OnCreateEntityRequested;
 	std::function<void(const SWorkspaceNavigationContext&)> OnContextCreateEntityRequested;
+	std::function<void()> OnWorkspaceChanged;
 
 	// The source must outlive the binding.
 	void BindToSource(CWorkspaceViewModel* Source);

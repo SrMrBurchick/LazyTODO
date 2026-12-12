@@ -5,6 +5,7 @@
 #include "TUI/Database/SQLiteDatabase.h"
 #include "TUI/Serrialization/JSONSerrializer.h"
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
+#include "Core/UI/ViewModel/Components/SavingComponentViewModel.h"
 
 
 CTUIApplication::CTUIApplication()
@@ -64,10 +65,14 @@ void CTUIApplication::Run(int argc, char* argv[])
 
 	CWorkspaceViewModel WorkspaceViewModel;
 	WorkspaceViewModel.BindToSource(&Workspace);
+
+	CSavingComponentViewModel SavingComponentViewModel;
+	SavingComponentViewModel.BindToSource(&SavingComponent);
 	
 	SApplicationContext Context = {
 		.Application = *this,
-		.WorkspaceViewModel = WorkspaceViewModel
+		.WorkspaceViewModel = WorkspaceViewModel,
+		.SavingComponentViewModel = SavingComponentViewModel
 	};
 
 	switch(Params.Mode) {

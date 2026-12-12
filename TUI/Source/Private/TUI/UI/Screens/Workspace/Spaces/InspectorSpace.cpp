@@ -76,16 +76,25 @@ CInspectorSpace::CInspectorSpace()
 	: TitleInput({.Label = "Title:", .LabelWidth = InspectorLabelWidth, .OnChanged = [this](const std::string& Value) {
 		  if (auto Model = Item.lock(); !bRefreshing && Model && Model->HasSource() && Model->Title.GetData() != Value) {
 			  Model->Title.SetData(Value);
+			  if (Model->bIsDirty.GetData() && OnContentChanged) {
+				  OnContentChanged();
+			  }
 		  }
 	  }, .bCompact = true}),
 	  DescriptionInput({.Label = "Description:", .Placeholder = "No description", .OnChanged = [this](const std::string& Value) {
 		  if (auto Model = Item.lock(); !bRefreshing && Model && Model->HasSource() && Model->Description.GetData() != Value) {
 			  Model->Description.SetData(Value);
+			  if (Model->bIsDirty.GetData() && OnContentChanged) {
+				  OnContentChanged();
+			  }
 		  }
 	  }, .bCompact = true, .bMultiline = true, .bExpandOnInsert = true, .bContentBorder = true}),
 	  StateInput({.Label = "State:", .Items = {"☐ Todo", "◐ In Progress", "✓ Completed"}, .LabelWidth = InspectorLabelWidth, .OnSelectionChanged = [this](int Index) {
 		  if (auto Model = Item.lock(); !bRefreshing && Model && Model->HasSource() && !HasType(EEntityType::Project)) {
 			  Model->State.SetData(static_cast<EEntityState>(Index));
+			  if (Model->bIsDirty.GetData() && OnContentChanged) {
+				  OnContentChanged();
+			  }
 		  }
 	  }, .bCompact = true, .ItemColors = {TUITheme::STATUS_TODO, TUITheme::STATUS_ACTIVE, TUITheme::STATUS_COMPLETED}}),
 	  ProjectInput({.Label = "Project:", .LabelWidth = InspectorLabelWidth, .OnSelectionChanged = [this](int) {

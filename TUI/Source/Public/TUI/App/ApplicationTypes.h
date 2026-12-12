@@ -19,4 +19,5 @@ struct SApplicationParams {
 struct SApplicationContext {
 	class CApplication& Application;
 	class CWorkspaceViewModel& WorkspaceViewModel;
+	class CSavingComponentViewModel& SavingComponentViewModel;
 };

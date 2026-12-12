@@ -53,7 +53,14 @@ CWorkspaceScreen::CWorkspaceScreen()
 		Content->SetRoot(Root);
 		UpdateInspector();
 	};
-	Content->OnSelectionChanged = [this] { UpdateInspector(); };
+	Content->OnSelectionChanged = [this] {
+		UpdateInspector();
+	};
+	Inspector->OnContentChanged = [this] {
+		if (OnWorkspaceChanged) {
+			OnWorkspaceChanged();
+		}
+	};
 }
 
 void CWorkspaceScreen::BindToSource(CWorkspaceViewModel* Source)

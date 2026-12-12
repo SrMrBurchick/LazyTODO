@@ -173,6 +173,15 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 		}
 	};
 
+	Workspace->OnWorkspaceChanged = [&ContextRef, &NotificationViewPtr]() {
+		auto Result = ContextRef.Application.CheckHealth();
+		if (!Result) {
+			LOG_WARNING("Failed to check health: %s", Result.error().Message.c_str());
+			NotificationViewPtr->ShowWarning("Failed to check health", Result.error().Message);
+			return;
+		}
+	};
+
 	OnConnectionSelected = [NotificationViewPtr, &ActiveScreen, &Workspace, ContextRef](const SConnection& Connection) {
 		auto Result = ContextRef.Application.Connect(Connection);
 		if (!Result) {

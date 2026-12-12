@@ -38,12 +38,17 @@ struct SProjectTargetInfoViewData {
 
 class CInspectorSpace : public ISpace {
 public:
+	using FOnContentChangedDelegate = std::function<void()>;
+public:
 	CInspectorSpace();
 	void SetItem(const SWorkspaceListEntry* Entry, std::string Path, SInspectorRelationshipData Relationships = {});
 	void SetTargetInfo(SProjectTargetInfoViewData Info) { TargetInfo = Info; }
 	std::optional<int> GetSelectedProjectId() const;
 	std::optional<int> GetSelectedParentTaskId() const;
 	virtual void Refresh() override;
+
+public:
+	FOnContentChangedDelegate OnContentChanged;
 
 private:
 	const char* GetTitle() const override { return "Inspect"; }
