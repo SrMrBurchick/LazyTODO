@@ -2,6 +2,7 @@
 #include "TUI/System/Logger.h"
 #include "TUI/UI/PopUps/Base/PopUp.h"
 #include "TUI/UI/Components/Controls/ComboBoxView.h"
+#include "TUI/UI/Components/Controls/TextInputView.h"
 #include "TUI/UI/PopUps/Views/ConfirmPopUpView.h"
 #include "TUI/UI/PopUps/Views/CreateEntityPopUpView.h"
 #include "TUI/UI/PopUps/Views/DeleteEntityPopUpView.h"
@@ -264,9 +265,14 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 			break;
 		}
 	};
-	Screen.Loop(ftxui::CatchEvent(NotificationView.Wrap(CComboBoxView::WithOverlays(PopUp)), [&](ftxui::Event Input) {
+	Screen.Loop(CTextInputView::WithInputModes(ftxui::CatchEvent(NotificationView.Wrap(CComboBoxView::WithOverlays(PopUp)), [&](ftxui::Event Input) {
 		if (PopUp->IsOpen()) {
 			return false;
+		}
+		if (ActiveScreen == WorkspaceScreen &&
+			(Input == ftxui::Event::Character('q') || Input == ftxui::Event::Escape) &&
+			Workspace->DispatchInspectorInput(Input)) {
+			return true;
 		}
 		if (Input == ftxui::Event::Character('q')) {
 			PopUp->Open(std::make_shared<CConfirmPopUpView>(SConfirmPopUpParams{
@@ -284,7 +290,7 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 			return true;
 		}
 		return false;
-	}));
+	})));
 	NewConnectionFlow.OnConfirmed = {};
 	NewConnectionFlow.Cancel();
 }

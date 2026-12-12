@@ -30,6 +30,7 @@ public:
 	void BindToSource(CWorkspaceViewModel* Source);
 	void UnbindFromSource();
 	void Refresh();
+	bool DispatchInspectorInput(ftxui::Event Input);
 
 private:
 	ftxui::Element OnRender() override;
@@ -37,6 +38,7 @@ private:
 	ftxui::Component ActiveChild() override;
 	void UpdateInspector();
 
+	CWorkspaceViewModel* Workspace = nullptr;
 	std::shared_ptr<CHomeSpace> Home;
 	std::shared_ptr<CContentSpace> Content;
 	std::shared_ptr<CInspectorSpace> Inspector;

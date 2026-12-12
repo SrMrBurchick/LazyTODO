@@ -10,7 +10,7 @@ CLocalConnectionView::CLocalConnectionView(const std::string& InitialPath)
 	}),
 	  PathInput({
 		.Label = "Path:",
-		.Placeholder = "Enter to browse",
+		.Placeholder = "Directory path",
 		.LabelWidth = 12,
 		.OnSubmitted = [this](const std::string& Path) {
 			if (auto Chosen = CSystemDirectoryPicker::PickDirectory(Path)) {

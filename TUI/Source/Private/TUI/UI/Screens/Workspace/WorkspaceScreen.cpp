@@ -7,6 +7,39 @@
 #include "ftxui/screen/terminal.hpp"
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
 
+namespace {
+
+std::optional<int> GetModelId(const std::shared_ptr<CEntityViewModel>& Model)
+{
+	const auto Source = Model ? Model->GetSource().lock() : nullptr;
+	return Source ? std::optional(Source->Id) : std::nullopt;
+}
+
+SInspectorRelationshipData BuildInspectorRelationships(const CWorkspaceViewModel& Workspace,
+	const SWorkspaceNavigationContext& Navigation)
+{
+	SInspectorRelationshipData Data;
+	Data.ProjectId = GetModelId(Navigation.Project.lock());
+	Data.ParentTaskId = GetModelId(Navigation.ParentTask.lock());
+	auto AppendTasks = [&Data](const auto& Tasks, std::optional<int> ProjectId) {
+		for (const auto& Task : Tasks) {
+			if (const auto Id = GetModelId(Task)) {
+				Data.Tasks.push_back({*Id, Task->Title.GetData(), ProjectId});
+			}
+		}
+	};
+	for (const auto& Project : Workspace.Projects) {
+		if (const auto Id = GetModelId(Project)) {
+			Data.Projects.push_back({*Id, Project->Title.GetData()});
+			AppendTasks(Project->Tasks, Id);
+		}
+	}
+	AppendTasks(Workspace.StandaloneTasks, std::nullopt);
+	return Data;
+}
+
+}
+
 CWorkspaceScreen::CWorkspaceScreen()
 	: Home(ftxui::Make<CHomeSpace>()),
 	  Content(ftxui::Make<CContentSpace>()),
@@ -25,6 +58,7 @@ CWorkspaceScreen::CWorkspaceScreen()
 
 void CWorkspaceScreen::BindToSource(CWorkspaceViewModel* Source)
 {
+	Workspace = Source;
 	Content->BindToSource(Source);
 	TopPanel.BindToSource(Source);
 	UpdateInspector();
@@ -35,11 +69,13 @@ void CWorkspaceScreen::Refresh()
 {
 	Home->Refresh();
 	Content->Refresh();
+	UpdateInspector();
 	Inspector->Refresh();
 }
 
 void CWorkspaceScreen::UnbindFromSource()
 {
+	Workspace = nullptr;
 	Content->UnbindFromSource();
 	TopPanel.UnbindFromSource();
 	UpdateInspector();
@@ -50,7 +86,10 @@ void CWorkspaceScreen::UpdateInspector()
 	const std::string Root = Home->GetRootLabel(Home->GetSelectedRoot());
 	const auto Scope = Content->GetScopePath();
 	TopPanel.SetPath(Scope.empty() ? Root : Root + " > " + Scope);
-	Inspector->SetItem(Content->GetSelectedItem(), Scope.empty() ? Root : Root + " / " + Scope);
+	const auto* Selected = Content->GetSelectedItem();
+	Inspector->SetItem(Selected, Scope.empty() ? Root : Root + " / " + Scope,
+		Workspace && Selected ? BuildInspectorRelationships(*Workspace, Content->GetNavigationContext())
+		                     : SInspectorRelationshipData{});
 }
 
 ftxui::Element CWorkspaceScreen::OnRender()
@@ -61,12 +100,14 @@ ftxui::Element CWorkspaceScreen::OnRender()
 	if (ActiveSpace == EWorkspaceSpace::Home) {
 		Navigation = "j/k choose category   ";
 	} else if (ActiveSpace == EWorkspaceSpace::Content) {
-		Navigation = "j/k navigate   Enter/l open   h back   d delete   ";
+		Navigation = "j/k move  Enter/l open  h back  d delete  ";
+	} else if (ActiveSpace == EWorkspaceSpace::Inspector) {
+		Navigation = "↑/↓ fields   ";
 	}
 
 	const int TerminalWidth = Terminal::Size().dimx;
-	const int HomeWidth = TerminalWidth / 5;
-	const int InspectorWidth = TerminalWidth / 4;
+	const int HomeWidth = TerminalWidth / 7;
+	const int InspectorWidth = TerminalWidth / 3;
 	const int ContentWidth = TerminalWidth - HomeWidth - InspectorWidth;
 
 	return vbox({
@@ -86,6 +127,9 @@ bool CWorkspaceScreen::OnEvent(ftxui::Event Input)
 
 	if (!Focused()) {
 		return false;
+	}
+	if (Input != Event::Tab && Input != Event::TabReverse && DispatchInspectorInput(Input)) {
+		return true;
 	}
 	if (Input == Event::Character('p') && OnNewConnectionRequested) {
 		OnNewConnectionRequested();
@@ -115,7 +159,12 @@ bool CWorkspaceScreen::OnEvent(ftxui::Event Input)
 		ActiveSpace = static_cast<EWorkspaceSpace>((static_cast<int>(ActiveSpace) + Step) % Count);
 		return true;
 	}
-	return ActiveChild()->OnEvent(Input);
+	return ActiveSpace != EWorkspaceSpace::Inspector && ActiveChild()->OnEvent(Input);
+}
+
+bool CWorkspaceScreen::DispatchInspectorInput(ftxui::Event Input)
+{
+	return ActiveSpace == EWorkspaceSpace::Inspector && Focused() && ActiveChild()->OnEvent(Input);
 }
 
 ftxui::Component CWorkspaceScreen::ActiveChild()

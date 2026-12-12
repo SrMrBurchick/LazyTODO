@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include "ftxui/component/component_base.hpp"
+#include "ftxui/screen/color.hpp"
 
 struct SComboBoxViewParams {
 	std::string Label;
@@ -14,6 +15,9 @@ struct SComboBoxViewParams {
 	bool bEnabled = true;
 	std::function<void(int)> OnSelectionChanged;
 	int MaxVisibleItems = 6;
+	// Borderless, one-row presentation. Dropdowns remain bounded overlays.
+	bool bCompact = false;
+	std::vector<ftxui::Color> ItemColors;
 };
 
 class CComboBoxView {

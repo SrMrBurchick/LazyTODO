@@ -22,8 +22,8 @@ thread_local TComboBoxPaintQueue* PaintQueue = nullptr;
 
 class CComboBoxAnchor : public Node {
 public:
-	CComboBoxAnchor(Element Header, Element NewEntries, int NewRows, std::shared_ptr<SComboBoxGeometry> NewGeometry)
-		: Node({std::move(Header)}), Entries(std::move(NewEntries)), Rows(NewRows), Geometry(std::move(NewGeometry))
+	CComboBoxAnchor(Element Header, Element NewEntries, int NewRows, std::shared_ptr<SComboBoxGeometry> NewGeometry, bool bNewCompact)
+		: Node({std::move(Header)}), Entries(std::move(NewEntries)), Rows(NewRows), Geometry(std::move(NewGeometry)), bCompact(bNewCompact)
 	{
 	}
 
@@ -51,11 +51,12 @@ public:
 	void PaintOverlay(Screen& Screen, Box Clip)
 	{
 		const auto Header = Geometry->Header;
-		const int Below = Clip.y_max - Header.y_max - 1;
-		const int Above = Header.y_min - Clip.y_min - 1;
+		const int Gap = bCompact ? 0 : 1;
+		const int Below = Clip.y_max - Header.y_max - Gap;
+		const int Above = Header.y_min - Clip.y_min - Gap;
 		const bool bBelow = Below >= Rows + 2 || Below >= Above;
 		const int Height = std::min(Rows + 2, bBelow ? Below : Above);
-		const int Top = bBelow ? Header.y_max + 2 : Header.y_min - Height - 1;
+		const int Top = bBelow ? Header.y_max + Gap + 1 : Header.y_min - Height - Gap;
 		const Box Bounds = Box::Intersection({Header.x_min - 1, Header.x_max + 1, Top, Top + Height - 1}, Clip);
 		if (Height < 3 || Bounds.x_max - Bounds.x_min < 2) {
 			return;
@@ -72,6 +73,7 @@ private:
 	Element Entries;
 	int Rows;
 	std::shared_ptr<SComboBoxGeometry> Geometry;
+	bool bCompact;
 };
 
 class CComboBoxPaintPass : public Node {
@@ -181,8 +183,12 @@ private:
 		Options.checkbox.checked = &bOpen;
 		Options.radiobox.entries = &Params.Items;
 		Options.radiobox.selected = &SelectedIndex;
-		Options.checkbox.transform = [](const EntryState& Entry) {
-			return hbox({text(" " + Entry.label) | xflex, text(Entry.state ? " ▲ " : " ▼ ")});
+		Options.checkbox.transform = [this](const EntryState& Entry) {
+			auto Value = text((Params.bCompact ? "" : " ") + Entry.label) | xflex;
+			if (SelectedIndex >= 0 && static_cast<std::size_t>(SelectedIndex) < Params.ItemColors.size()) {
+				Value = std::move(Value) | color(Params.ItemColors[SelectedIndex]);
+			}
+			return hbox({std::move(Value), text(Params.bCompact ? (Entry.state ? " ▴ " : " ▾ ") : (Entry.state ? " ▲ " : " ▼ "))});
 		};
 		Options.radiobox.transform = [](const EntryState& Entry) {
 			auto Row = text((Entry.state ? " > " : "   ") + Entry.label);
@@ -197,7 +203,7 @@ private:
 			auto Viewport = std::move(Entries) | vscroll_indicator | yframe
 				| borderStyled(LIGHT, TUITheme::PROPERTY_SELECTED_BORDER_COLOR)
 				| bgcolor(TUITheme::PROPERTY_BG) | clear_under;
-			return std::make_shared<CComboBoxAnchor>(std::move(Header), std::move(Viewport), Rows, Geometry);
+			return std::make_shared<CComboBoxAnchor>(std::move(Header), std::move(Viewport), Rows, Geometry, Params.bCompact);
 		};
 		Add(Dropdown(std::move(Options)));
 	}
@@ -208,6 +214,16 @@ private:
 
 		const bool bAvailable = IsEnabled() && !Params.Items.empty();
 		auto Field = Params.Items.empty() ? text(" <empty>") : ComponentBase::OnRender();
+		if (Params.bCompact) {
+			Field = std::move(Field) | color(bAvailable ? TUITheme::TEXT_PRIMARY : TUITheme::TEXT_DISABLED) | xflex;
+			return hbox({
+				text(bAvailable && Focused() ? "> " : "  "),
+				text(Params.Label) | color(TUITheme::TEXT_SECONDARY)
+					| size(WIDTH, EQUAL, Params.LabelWidth),
+				std::move(Field)
+			}) | bgcolor(bAvailable && Focused() ? TUITheme::BG_SELECTED : TUITheme::BG_PANEL)
+				| size(HEIGHT, EQUAL, 1) | xflex;
+		}
 		Field = std::move(Field)
 			| color(bAvailable ? TUITheme::PROPERTY_VALUE_COLOR : TUITheme::PROPERTY_READ_ONLY_COLOR)
 			| bgcolor(TUITheme::PROPERTY_BG)
