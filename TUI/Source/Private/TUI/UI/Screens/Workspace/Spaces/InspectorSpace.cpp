@@ -5,6 +5,9 @@
 #include "ftxui/component/event.hpp"
 #include "ftxui/dom/node.hpp"
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <format>
 #include <utility>
 
 namespace {
@@ -14,36 +17,95 @@ using namespace ftxui;
 // Longest property label plus one column separating it from its value.
 constexpr int InspectorLabelWidth = sizeof("Parent Task");
 
-Element RenderTargetInfo(const SProjectTargetInfoViewData& Info)
+std::string FormatPercentage(float Percentage)
 {
-	const auto Total = Info.Total ? std::to_string(*Info.Total) : "--";
-	const auto Completed = Info.Completed ? std::to_string(*Info.Completed) : "--";
-	const int MetricWidth = static_cast<int>(std::max({std::size_t{9}, Total.size(), Completed.size()}));
-	auto Metric = [MetricWidth](const char* Label, const std::string& Value) {
+	auto Value = std::format("{:.1f}", Percentage);
+	if (Value.ends_with(".0")) {
+		Value.resize(Value.size() - 2);
+	}
+	return Value + "%";
+}
+
+// Only terminal-cell allocation happens here; percentages come from Core.
+class CSegmentedProgress : public Node {
+public:
+	explicit CSegmentedProgress(std::array<float, 3> Percentages) : Percentages(Percentages) {}
+	void ComputeRequirement() override { requirement_.min_y = 1; }
+	void SetBox(Box Area) override
+	{
+		Node::SetBox(Area);
+		const int Width = std::max(0, Area.x_max - Area.x_min + 1);
+		const std::array Colors{TUITheme::METRIC_COMPLETED, TUITheme::METRIC_IN_PROGRESS, TUITheme::METRIC_TODO};
+		Elements Segments;
+		float Cumulative = 0;
+		int Used = 0;
+		for (std::size_t Index = 0; Index < Percentages.size(); ++Index) {
+			if (Percentages[Index] <= 0) {
+				continue;
+			}
+			Cumulative += Percentages[Index];
+			const bool Last = std::none_of(Percentages.begin() + Index + 1, Percentages.end(), [](float Value) { return Value > 0; });
+			const int End = Last ? Width : std::clamp(static_cast<int>(std::lround(Width * Cumulative / 100.0f)), Used, Width);
+			if (End > Used) {
+				Segments.push_back(text(std::string(End - Used, ' ')) | bgcolor(Colors[Index]));
+			}
+			Used = End;
+		}
+		if (Segments.empty()) {
+			Segments.push_back(text(std::string(Width, ' ')) | bgcolor(TUITheme::METRIC_EMPTY));
+		}
+		children_ = {hbox(std::move(Segments))};
+		children_[0]->ComputeRequirement();
+		children_[0]->SetBox(Area);
+	}
+private:
+	std::array<float, 3> Percentages;
+};
+
+Element RenderMetrics(const SEntityMetrics& Metrics)
+{
+	const std::array Percentages{Metrics.GetCompletedPercentage(), Metrics.GetInProgressPercentage(), Metrics.GetTODOPercentage()};
+	const std::array Colors{TUITheme::METRIC_COMPLETED, TUITheme::METRIC_IN_PROGRESS, TUITheme::METRIC_TODO};
+	auto Metric = [](const char* Label, int Value, Color ValueColor) {
 		return hbox({text(" "), vbox({
-			text(Label) | color(TUITheme::TEXT_SECONDARY) | size(WIDTH, GREATER_THAN, MetricWidth),
-			text(Value) | color(TUITheme::TEXT_PRIMARY) | bold
-		}) | xflex, text(" ")}) | bgcolor(TUITheme::BG_SURFACE) | xflex;
+			text(Label) | color(TUITheme::TEXT_SECONDARY),
+			text(std::to_string(Value)) | color(ValueColor) | bold
+		}) | xflex, text(" ")}) | bgcolor(TUITheme::BG_SURFACE) | size(WIDTH, GREATER_THAN, 9) | xflex;
 	};
-	const float Progress = std::clamp(Info.Progress.value_or(0.0F), 0.0F, 1.0F);
+	// Two equal pairs wrap together, giving four columns or two columns.
+	auto Pair = [](Element Left, Element Right) {
+		return hbox({std::move(Left), text(" "), std::move(Right)}) | size(WIDTH, GREATER_THAN, 19) | xflex;
+	};
+	FlexboxConfig Config;
+	Config.justify_content = FlexboxConfig::JustifyContent::Stretch;
+	Config.gap_x = 1;
+	Elements Legend;
+	const std::array Labels{"Done", "Active", "TODO"};
+	for (std::size_t Index = 0; Index < Percentages.size(); ++Index) {
+		if (Percentages[Index] > 0) {
+			Legend.push_back(text("● " + FormatPercentage(Percentages[Index]) + " " + Labels[Index]) | color(Colors[Index]));
+		}
+	}
 	return vbox({
 		text("Overview") | color(TUITheme::ACCENT_PRIMARY),
-		hbox({Metric("TOTAL", Total), text(" "), Metric("COMPLETED", Completed)}),
+		flexbox({Pair(Metric("TOTAL", Metrics.TotalCount, TUITheme::TEXT_PRIMARY), Metric("DONE", Metrics.CompletedCount, Colors[0])),
+			Pair(Metric("ACTIVE", Metrics.InProgressCount, Colors[1]), Metric("TODO", Metrics.TODOCount, Colors[2]))}, Config),
 		hbox({text("Progress") | color(TUITheme::TEXT_SECONDARY), filler(),
-			text(Info.Progress ? std::to_string(static_cast<int>(Progress * 100)) + "%" : "--%")
-				| color(TUITheme::TEXT_PRIMARY)}),
-		gauge(Progress) | color(TUITheme::METRIC_HIGHLIGHT_COLOR) | bgcolor(TUITheme::PROGRESS_TRACK_BG)
+			text(FormatPercentage(Percentages[0])) | color(TUITheme::TEXT_PRIMARY)}),
+		std::make_shared<CSegmentedProgress>(Metrics.TotalCount > 0 ? Percentages : std::array<float, 3>{}),
+		Metrics.TotalCount > 0 ? flexbox(std::move(Legend), Config) : TUITheme::Muted(text("No tasks"))
 	});
 }
 
 // Let the native VBox shrink the editor/preview before falling back to whole-Inspector scrolling.
 class CInspectorBodyLayout : public Node {
 public:
-	CInspectorBodyLayout(Element Content, int MinimumHeight, std::shared_ptr<Box> Viewport)
-		: Node({std::move(Content)}), MinimumHeight(MinimumHeight), Viewport(std::move(Viewport)) {}
+	CInspectorBodyLayout(Element Content, int BaseMinimumHeight, std::shared_ptr<Box> Viewport, Element Overview)
+		: Node({std::move(Content)}), BaseMinimumHeight(BaseMinimumHeight), Viewport(std::move(Viewport)), Overview(std::move(Overview)) {}
 	void ComputeRequirement() override
 	{
 		Node::ComputeRequirement();
+		MinimumHeight = BaseMinimumHeight + (Overview ? 1 + Overview->requirement().min_y : 0);
 		requirement_.min_y = std::min(requirement_.min_y, std::max(MinimumHeight, AvailableHeight));
 		requirement_.focused.box.y_min = std::min(requirement_.focused.box.y_min, requirement_.min_y - 1);
 		requirement_.focused.box.y_max = std::min(requirement_.focused.box.y_max, requirement_.min_y - 1);
@@ -64,8 +126,10 @@ public:
 		State->need_iteration |= bChanged;
 	}
 private:
-	int MinimumHeight;
+	int BaseMinimumHeight;
+	int MinimumHeight = 0;
 	std::shared_ptr<Box> Viewport;
+	Element Overview;
 	int AvailableHeight = 0;
 	bool bChanged = false;
 };
@@ -130,7 +194,6 @@ void CInspectorSpace::SetItem(const SWorkspaceListEntry* Entry, std::string NewP
 	Item = Model;
 	Relationships = std::move(Data);
 	if (bChanged) {
-		TargetInfo = {};
 		Refresh();
 		FocusedField = 0;
 	}
@@ -268,14 +331,17 @@ ftxui::Element CInspectorSpace::RenderBody()
 	}
 	Rows.push_back(separator() | color(TUITheme::BORDER_DIM));
 	Rows.push_back(DescriptionInput.GetComponent()->Render());
-	if (Model->GetType() == EEntityType::Project) {
+	const bool bShowMetrics = Model->GetType() == EEntityType::Project || Model->GetType() == EEntityType::Task;
+	Element Overview;
+	if (bShowMetrics) {
+		Overview = RenderMetrics(Model->GetMetrics());
 		Rows.push_back(separator() | color(TUITheme::BORDER_DIM));
-		Rows.push_back(RenderTargetInfo(TargetInfo));
+		Rows.push_back(Overview);
 	}
 	const int PropertyRows = HasType(EEntityType::Project) ? 1 : HasType(EEntityType::SubTask) ? 4 : 3;
 	// Breadcrumb, properties, separator, bordered editor label/text row, and optional Overview.
-	const int MinimumHeight = 1 + PropertyRows + 1 + 4 + (HasType(EEntityType::Project) ? 6 : 0);
+	const int MinimumHeight = 1 + PropertyRows + 1 + 4;
 	auto Viewport = std::make_shared<Box>();
-	return std::make_shared<CInspectorBodyLayout>(vbox(std::move(Rows)), MinimumHeight, Viewport)
+	return std::make_shared<CInspectorBodyLayout>(vbox(std::move(Rows)), MinimumHeight, Viewport, Overview)
 		| vscroll_indicator | yframe | reflect(*Viewport) | yflex_shrink | xflex;
 }

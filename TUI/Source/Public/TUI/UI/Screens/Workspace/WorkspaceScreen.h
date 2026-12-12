@@ -6,6 +6,7 @@
 #include "ftxui/component/component_base.hpp"
 
 class CWorkspaceViewModel;
+class CSavingComponentViewModel;
 class CHomeSpace;
 class CContentSpace;
 class CInspectorSpace;
@@ -27,8 +28,8 @@ public:
 	std::function<void(const SWorkspaceNavigationContext&)> OnContextCreateEntityRequested;
 	std::function<void()> OnWorkspaceChanged;
 
-	// The source must outlive the binding.
-	void BindToSource(CWorkspaceViewModel* Source);
+	// Both ViewModels must outlive the binding.
+	void BindToSource(CWorkspaceViewModel* Source, CSavingComponentViewModel* SavingSource);
 	void UnbindFromSource();
 	void Refresh();
 	bool DispatchInspectorInput(ftxui::Event Input);

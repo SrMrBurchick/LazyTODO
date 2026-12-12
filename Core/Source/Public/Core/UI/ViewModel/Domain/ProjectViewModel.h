@@ -16,6 +16,7 @@ public:
 	virtual void UnbindFromSource() override;
 	virtual std::string GetInfo() const override;
 	virtual EEntityType GetType() const override { return EEntityType::Project; };
+	virtual SEntityMetrics GetMetrics() const override;
 
 public:
 	std::vector<std::shared_ptr<CTaskViewModel>> Tasks;

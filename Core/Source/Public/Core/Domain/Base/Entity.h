@@ -2,24 +2,7 @@
 #include <string>
 #include <cstring>
 #include <functional>
-
-enum class EEntityType {
-	Project = 0,
-	Task,
-	SubTask,
-	Unknown
-};
-
-enum class EEntityState {
-	TODO = 0,
-	InProgress,
-	Completed
-};
-
-struct SEntityRef {
-	int Id = -1;
-	EEntityType Type = EEntityType::Unknown;
-};
+#include "Core/Domain/Types.h"
 
 class CEntity {
 public:
@@ -80,6 +63,16 @@ public:
 	{
 		bIsDirty = false;
 	}
+
+
+public:
+	virtual SEntityMetrics GetMetrics() const {
+		SEntityMetrics Metrics;
+		Metrics.Add(State);
+		return Metrics;
+	}
+
+	virtual SEntityMetrics GetChildrenMetrics() const = 0;
 
 public:
 	FOnBeginDestroyDelegate OnBeginDestroy;

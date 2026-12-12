@@ -58,3 +58,13 @@ TResult<void> CTask::DeleteSubTask(const SEntityRef& Ref)
 	return {};
 }
 
+SEntityMetrics CTask::GetChildrenMetrics() const
+{
+	SEntityMetrics Metrics;
+
+	for (const auto& SubTask : SubTasks) {
+		Metrics += SubTask->GetMetrics();
+	}
+
+	return Metrics;
+}

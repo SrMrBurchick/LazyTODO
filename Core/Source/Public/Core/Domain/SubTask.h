@@ -7,5 +7,8 @@ public:
 	virtual ~CSubTask();
 
 public:
+	virtual SEntityMetrics GetChildrenMetrics() const { return {}; }
+
+public:
 	int ParentTaskId = -1;
 };

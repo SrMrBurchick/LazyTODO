@@ -10,7 +10,7 @@ ftxui::Element CWorkspaceBottomPanel::Render(const char* Navigation) const
 	return hbox({
 		hbox({
 			text(Navigation) | color(TUITheme::TEXT_SECONDARY) | xflex_shrink,
-			TUITheme::Muted(text("n new  Ctrl+n type  Esc menu  Tab switch  p connection  q quit")) | xflex
+			TUITheme::Muted(text("Ctrl+S Save  n new  Ctrl+n type  Esc menu  Tab switch  p connection  q quit")) | xflex
 		}) | xflex,
 		text(bNormal ? " NORMAL " : " INSERT ") | bold
 			| color(bNormal ? TUITheme::ACCENT_PRIMARY : TUITheme::STATUS_ACTIVE)

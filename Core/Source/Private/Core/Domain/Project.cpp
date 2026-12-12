@@ -56,3 +56,14 @@ TResult<void> CProject::DeleteTask(const SEntityRef& Ref)
 	return {};
 }
 
+SEntityMetrics CProject::GetChildrenMetrics() const
+{
+	SEntityMetrics Metrics;
+
+	for (const auto& Task : Tasks) {
+		Metrics += Task->GetMetrics();
+		Metrics += Task->GetChildrenMetrics();
+	}
+
+	return Metrics;
+}

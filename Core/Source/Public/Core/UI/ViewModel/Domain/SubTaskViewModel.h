@@ -15,6 +15,7 @@ public:
 	virtual void UnbindFromSource() override;
 	virtual std::string GetInfo() const override;
 	virtual EEntityType GetType() const override { return EEntityType::SubTask; };
+	virtual SEntityMetrics GetMetrics() const override;
 
 private:
 };

@@ -32,3 +32,15 @@ void CSavingComponentViewModel::UnbindFromSource()
 	bHasUnsaved.Unbind();
 	CComponentViewModel::UnbindFromSource();
 }
+
+std::vector<TWeakEntity> CSavingComponentViewModel::GetEntities() const
+{
+	std::vector<TWeakEntity> Entities;
+	if (CSavingComponent* SavingComponent = dynamic_cast<CSavingComponent*>(Source)) {
+		for (const auto& Entity : SavingComponent->DirtyEntities) {
+			Entities.push_back(Entity);
+		}
+	}
+
+	return Entities;
+}

@@ -4,6 +4,7 @@
 #include "Core/UI/ViewModel/Base/ViewModel.h"
 #include "Core/Domain/Base/Entity.h"
 #include "Core/UI/ViewModel/Base/ViewModelProperty.h"
+#include "Core/Domain/Types.h"
 
 class CEntityViewModel : public IViewModel {
 public:
@@ -18,6 +19,7 @@ public:
 	virtual std::string GetInfo() const;
 	std::weak_ptr<CEntity> GetSource() const { return Source; }
 	virtual EEntityType GetType() const = 0;
+	virtual SEntityMetrics GetMetrics() const = 0;
 
 public:
 	TViewModelProperty<std::string> Title;

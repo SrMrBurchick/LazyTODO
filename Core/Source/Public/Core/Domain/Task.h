@@ -18,6 +18,9 @@ public:
 	TResult<void> DeleteSubTask(const SEntityRef& Ref);
 
 public:
+	virtual SEntityMetrics GetChildrenMetrics() const override;
+
+public:
 	FOnSubTaskAddedDelegate OnSubTaskAdded;
 	FOnSubTaskRemovedDelegate OnSubTaskRemoved;
 

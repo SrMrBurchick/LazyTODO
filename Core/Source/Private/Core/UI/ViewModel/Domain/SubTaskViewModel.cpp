@@ -20,3 +20,11 @@ std::string CSubTaskViewModel::GetInfo() const
 	return std::format("[SubTask]: {}", CEntityViewModel::GetInfo());
 }
 
+SEntityMetrics CSubTaskViewModel::GetMetrics() const
+{
+	if (auto SourcePtr = Source.lock()) {
+		return SourcePtr->GetMetrics();
+	}
+
+	return {};
+}

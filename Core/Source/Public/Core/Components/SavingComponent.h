@@ -22,5 +22,6 @@ protected:
 
 private:
 	std::set<TWeakEntity,std::owner_less<TWeakEntity>> DirtyEntities;
+	friend class CSavingComponentViewModel;
 };
 

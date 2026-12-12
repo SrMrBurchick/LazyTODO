@@ -47,6 +47,11 @@ inline const auto& TODO_MARK_FG_COLOR = STATUS_TODO;
 inline const auto& COMPLETED_MARK_FG_COLOR = STATUS_COMPLETED;
 inline const auto& IN_PROGRESS_MARK_FG_COLOR = STATUS_ACTIVE;
 
+inline const auto& METRIC_COMPLETED = STATUS_COMPLETED;
+inline const auto& METRIC_IN_PROGRESS = STATUS_ACTIVE;
+inline const auto& METRIC_TODO = STATUS_TODO;
+inline const auto& METRIC_EMPTY = BG_SURFACE;
+
 inline const auto& METRIC_CARD_BG = BG_SURFACE;
 inline const auto& METRIC_BORDER_COLOR = BORDER_DIM;
 inline const auto& METRIC_LABEL_COLOR = TEXT_MUTED;

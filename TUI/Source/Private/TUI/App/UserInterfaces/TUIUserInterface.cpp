@@ -4,6 +4,7 @@
 #include "TUI/UI/Components/Controls/ComboBoxView.h"
 #include "TUI/UI/Components/Controls/TextInputView.h"
 #include "TUI/UI/PopUps/Views/ConfirmPopUpView.h"
+#include "TUI/UI/PopUps/Views/SaveChangesPopUpView.h"
 #include "TUI/UI/PopUps/Views/CreateEntityPopUpView.h"
 #include "TUI/UI/PopUps/Views/DeleteEntityPopUpView.h"
 #include "TUI/UI/PopUps/Connection/Flow/NewConnectionFlow.h"
@@ -17,6 +18,7 @@
 #include "ftxui/component/component.hpp"
 #include "Core/App/Application.h"
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
+#include "Core/UI/ViewModel/Components/SavingComponentViewModel.h"
 #include <algorithm>
 #include <format>
 #include <type_traits>
@@ -235,7 +237,7 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 			}));
 		}
 	};
-	Workspace->BindToSource(&Context.WorkspaceViewModel);
+	Workspace->BindToSource(&Context.WorkspaceViewModel, &Context.SavingComponentViewModel);
 
 	MainMenu->OnAction = [&](EMainMenuAction Action) {
 		switch (Action) {
@@ -272,9 +274,37 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 			break;
 		}
 	};
+	const auto RequestSave = [&ContextRef, &NotificationViewPtr] {
+		auto Result = ContextRef.Application.Save();
+		if (!Result) {
+			NotificationViewPtr->ShowError("Save", Result.error().Message);
+		} else {
+			NotificationViewPtr->ShowSuccess("Save", "Succesfully saved");
+		}
+		
+	};
 	Screen.Loop(CTextInputView::WithInputModes(ftxui::CatchEvent(NotificationView.Wrap(CComboBoxView::WithOverlays(PopUp)), [&](ftxui::Event Input) {
 		if (PopUp->IsOpen()) {
 			return false;
+		}
+		if (Input == ftxui::Event::CtrlS) {
+			std::vector<SSaveChangesEntry> Entries;
+			for (const auto& WeakEntity : Context.SavingComponentViewModel.GetEntities()) {
+				if (const auto Entity = WeakEntity.lock()) {
+					std::string Type;
+					switch (Entity->GetType()) {
+					case EEntityType::Project: Type = "Project"; break;
+					case EEntityType::Task: Type = "Task"; break;
+					case EEntityType::SubTask: Type = "SubTask"; break;
+					default: Type = "Unknown"; break;
+					}
+					Entries.push_back({std::move(Type), Entity->Name});
+				}
+			}
+			if (!Entries.empty()) {
+				PopUp->Open(std::make_shared<CSaveChangesPopUpView>(std::move(Entries), RequestSave));
+			}
+			return true;
 		}
 		if (ActiveScreen == WorkspaceScreen &&
 			(Input == ftxui::Event::Character('q') || Input == ftxui::Event::Escape) &&

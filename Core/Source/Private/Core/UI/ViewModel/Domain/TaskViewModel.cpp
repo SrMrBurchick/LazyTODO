@@ -92,3 +92,12 @@ std::string CTaskViewModel::GetInfo() const
 
 	return TaskFormat;
 }
+
+SEntityMetrics CTaskViewModel::GetMetrics() const
+{
+	if (auto SourceProject = std::dynamic_pointer_cast<CTask>(Source.lock())) {
+		return SourceProject->GetChildrenMetrics();
+	}
+
+	return {};
+}

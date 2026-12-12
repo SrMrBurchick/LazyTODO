@@ -91,3 +91,11 @@ std::string CProjectViewModel::GetInfo() const
 	
 	return ProjectFormat;
 }
+
+SEntityMetrics CProjectViewModel::GetMetrics() const
+{
+	if (auto SourceProject = std::dynamic_pointer_cast<CProject>(Source.lock())) {
+		return SourceProject->GetChildrenMetrics();
+	}
+	return {};
+}

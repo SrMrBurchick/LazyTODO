@@ -63,11 +63,11 @@ CWorkspaceScreen::CWorkspaceScreen()
 	};
 }
 
-void CWorkspaceScreen::BindToSource(CWorkspaceViewModel* Source)
+void CWorkspaceScreen::BindToSource(CWorkspaceViewModel* Source, CSavingComponentViewModel* SavingSource)
 {
 	Workspace = Source;
 	Content->BindToSource(Source);
-	TopPanel.BindToSource(Source);
+	TopPanel.BindToSource(Source, SavingSource);
 	UpdateInspector();
 }
 

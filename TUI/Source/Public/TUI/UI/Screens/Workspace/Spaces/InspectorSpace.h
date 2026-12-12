@@ -30,19 +30,12 @@ struct SInspectorRelationshipData {
 	bool operator==(const SInspectorRelationshipData&) const = default;
 };
 
-struct SProjectTargetInfoViewData {
-	std::optional<std::size_t> Total;
-	std::optional<std::size_t> Completed;
-	std::optional<float> Progress;
-};
-
 class CInspectorSpace : public ISpace {
 public:
 	using FOnContentChangedDelegate = std::function<void()>;
 public:
 	CInspectorSpace();
 	void SetItem(const SWorkspaceListEntry* Entry, std::string Path, SInspectorRelationshipData Relationships = {});
-	void SetTargetInfo(SProjectTargetInfoViewData Info) { TargetInfo = Info; }
 	std::optional<int> GetSelectedProjectId() const;
 	std::optional<int> GetSelectedParentTaskId() const;
 	virtual void Refresh() override;
@@ -62,7 +55,6 @@ private:
 	std::weak_ptr<CEntityViewModel> Item;
 	std::string Path;
 	SInspectorRelationshipData Relationships;
-	SProjectTargetInfoViewData TargetInfo;
 	std::vector<int> ParentTaskIds;
 	bool bRefreshing = false;
 	int FocusedField = 0;
