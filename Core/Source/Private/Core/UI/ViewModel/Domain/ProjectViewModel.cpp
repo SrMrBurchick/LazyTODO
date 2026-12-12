@@ -40,6 +40,9 @@ void CProjectViewModel::BindToSource(std::weak_ptr<CEntity> InSource)
 			auto TaskViewModel = std::make_shared<CTaskViewModel>();
 			TaskViewModel->BindToSource(std::dynamic_pointer_cast<CEntity>(Task.lock()));
 			Tasks.push_back(TaskViewModel);
+			if (OnContentChanged) {
+				OnContentChanged();
+			}
 		}
 	};
 
@@ -60,6 +63,10 @@ void CProjectViewModel::BindToSource(std::weak_ptr<CEntity> InSource)
 		auto ViewModelToRemove = *It;
 		ViewModelToRemove->UnbindFromSource();
 		Tasks.erase(It);
+		if (OnContentChanged) {
+			OnContentChanged();
+		}
+
 	};
 }
 

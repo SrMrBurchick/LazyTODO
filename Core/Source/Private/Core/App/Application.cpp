@@ -21,13 +21,6 @@ TResult<void> CApplication::AddProject(CProject& Project)
 		});
 	}
 
-	if (!ActiveConnection.value()->Add(Project)) {
-		return TError(SError {
-			.Code = EErrorCode::InvalidData,
-			.Message = "Failed to create project"
-		});
-	}
-
 	auto Result = ActiveConnection.value()->Add(Project);
 	if (!Result) {
 		return TError(SError {
@@ -108,7 +101,6 @@ TResult<void> CApplication::AddSubTask(CSubTask& SubTask)
 	return Workspace.AddSubTask(SubTask);
 }
 
-
 TResult<void> CApplication::AddEntity(CEntity* Entity)
 {
 	if (!Entity) {
@@ -127,7 +119,6 @@ TResult<void> CApplication::AddEntity(CEntity* Entity)
 		return AddSubTask(static_cast<CSubTask&>(*Entity));
 	default:
 		break;
-		
 	};
 
 	return TError(SError{
@@ -188,7 +179,6 @@ TResult<void> CApplication::Initialize()
 
 	return {};
 }
-
 
 TResult<void> CApplication::Save()
 {

@@ -43,6 +43,9 @@ void CWorkspaceViewModel::BindToSource(CWorkspace* Source)
 			auto NewProjectVM = std::make_shared<CProjectViewModel>();
 			NewProjectVM->BindToSource(Project.lock());
 			Projects.push_back(NewProjectVM);
+			if (OnContentChanged) {
+				OnContentChanged();
+			}
 		}
 	};
 
@@ -61,6 +64,9 @@ void CWorkspaceViewModel::BindToSource(CWorkspace* Source)
 			auto ProjectVM = *It;
 			ProjectVM->UnbindFromSource();
 			Projects.erase(It);
+			if (OnContentChanged) {
+				OnContentChanged();
+			}
 		}
 	};
 

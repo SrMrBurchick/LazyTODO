@@ -74,6 +74,9 @@ void CEntityViewModel::UnbindFromSource()
 	Title.Unbind();
 	Description.Unbind();
 	State.Unbind();
+	if (OnContentChanged) {
+		OnContentChanged();
+	}
 }
 
 

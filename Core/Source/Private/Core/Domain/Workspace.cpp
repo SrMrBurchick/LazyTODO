@@ -170,7 +170,10 @@ TResult<void> CWorkspace::AddTask(const CTask& Entity)
 				});
 			}
 
-			TargetProject.value()->Tasks.push_back(std::make_shared<CTask>(Entity));
+			auto NewTaskResult = TargetProject.value()->AddTask(Entity);
+			if (!NewTaskResult) {
+				return NewTaskResult;
+			}
 		} else {
 			auto NewStandaloneTask = std::make_shared<CTask>(Entity);
 			StandaloneTasks.push_back(NewStandaloneTask);
@@ -199,21 +202,7 @@ TResult<void> CWorkspace::AddSubTask(const CSubTask& Entity)
 		});
 	}
 
-	auto& SubTasks = Result.value()->SubTasks;
-	auto SubTask = std::ranges::find_if(SubTasks, [&Entity](const std::shared_ptr<CSubTask>& SubTask) {
-		return SubTask->Id == Entity.Id;
-	});
-
-	if (SubTask == SubTasks.end()) {
-		SubTasks.push_back(std::make_shared<CSubTask>(Entity));
-	} else {
-		return TError(SError {
-			.Code = EErrorCode::AlreadyExists,
-			.Message = "Subtask already exists"
-		});
-	}
-	
-	return {};
+	return Result.value()->AddSubTask(Entity);
 }
 
 TResult<void> CWorkspace::Delete(const SEntityRef& Entity)

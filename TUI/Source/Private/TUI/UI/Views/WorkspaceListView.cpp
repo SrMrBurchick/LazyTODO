@@ -177,6 +177,37 @@ void CWorkspaceListView::SetOnActivated(std::function<void(const SWorkspaceListE
 {
 	OnActivated = std::move(Callback);
 }
+std::shared_ptr<CEntityViewModel> CWorkspaceListView::GetCurrentTargetViewModel() const
+{
+    return std::visit([](const auto& Target) -> std::shared_ptr<CEntityViewModel> {
+            using T = std::decay_t<decltype(Target)>;
+
+            if constexpr (std::is_same_v<T, std::monostate>) {
+                return nullptr;
+            } else {
+                return Target.lock();
+            }
+        },
+        CurrentTarget
+    );
+}
+
+void CWorkspaceListView::SetCurrentTarget(TWorkspaceNavigationTarget InTarget)
+{
+    // Unbind previous target.
+    if (auto Previous = GetCurrentTargetViewModel()) {
+        Previous->OnContentChanged = nullptr;
+    }
+
+    CurrentTarget = std::move(InTarget);
+
+    // Bind new target.
+    if (auto Current = GetCurrentTargetViewModel()) {
+        Current->OnContentChanged = [this]() {
+            Refresh();
+        };
+    }
+}
 
 void CWorkspaceListView::ActivateSelection()
 {
@@ -209,7 +240,7 @@ void CWorkspaceListView::ActivateSelection()
 
 	if (!std::holds_alternative<std::monostate>(NextTarget)) {
 		NavigationStack.push_back(CurrentTarget);
-		CurrentTarget = std::move(NextTarget);
+		SetCurrentTarget(NextTarget);
 		ListView->SetItems({});
 		Refresh();
 	} else if (OnActivated) {

@@ -9,6 +9,7 @@ class CWorkspaceViewModel;
 class CProjectViewModel;
 class CTaskViewModel;
 class CSubTaskViewModel;
+class CEntityViewModel;
 
 using TWorkspaceViewModel = std::variant<
 	std::weak_ptr<CProjectViewModel>,
@@ -54,6 +55,9 @@ public:
 	SWorkspaceNavigationContext GetNavigationContext() const;
 	void SetOnActivated(std::function<void(const SWorkspaceListEntry&)> Callback);
 
+protected:
+	void SetCurrentTarget(TWorkspaceNavigationTarget InTarget);
+	std::shared_ptr<CEntityViewModel> GetCurrentTargetViewModel() const;
 private:
 	bool OnEvent(ftxui::Event Input) override;
 	void ActivateSelection();

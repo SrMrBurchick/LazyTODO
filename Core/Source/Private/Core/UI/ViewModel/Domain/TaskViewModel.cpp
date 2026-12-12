@@ -37,6 +37,9 @@ void CTaskViewModel::BindToSource(std::weak_ptr<CEntity> InSource)
 			auto SubTaskViewModel = std::make_shared<CSubTaskViewModel>();
 			SubTaskViewModel->BindToSource(std::dynamic_pointer_cast<CEntity>(SubTask.lock()));
 			SubTasks.push_back(SubTaskViewModel);
+			if (OnContentChanged) {
+				OnContentChanged();
+			}
 		}
 	};
 
@@ -55,6 +58,9 @@ void CTaskViewModel::BindToSource(std::weak_ptr<CEntity> InSource)
 			auto SubTaskToRemove = *It;
 			SubTaskToRemove->UnbindFromSource();
 			SubTasks.erase(It);
+			if (OnContentChanged) {
+				OnContentChanged();
+			}
 		}
 	};
 }

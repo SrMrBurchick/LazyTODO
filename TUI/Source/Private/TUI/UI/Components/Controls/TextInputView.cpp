@@ -39,10 +39,14 @@ public:
 // A DOM layout for the existing input, not another editor. FTXUI still wraps and scrolls the text.
 class CMultilinePresentation : public ftxui::Node {
 public:
-	CMultilinePresentation(ftxui::Element Heading, ftxui::Element Content, bool bEditing, int PreviewLimit)
+	CMultilinePresentation(ftxui::Element Heading, ftxui::Element Content, bool bEditing, int PreviewLimit, bool bContentBorder)
 		: Node({std::move(Heading), Content}), Content(std::move(Content)), bEditing(bEditing),
 		  PreviewLimit(std::max(1, PreviewLimit))
 	{
+		if (bContentBorder) {
+			Border = ftxui::text("") | ftxui::borderStyled(ftxui::LIGHT,
+				bEditing ? TUITheme::PROPERTY_EDITING_BORDER_COLOR : TUITheme::PROPERTY_BORDER_COLOR);
+		}
 		if (bEditing) {
 			children_[1] = this->Content | ftxui::reflect(ContentBounds) | ftxui::yframe;
 		}
@@ -52,14 +56,15 @@ public:
 	{
 		Node::ComputeRequirement();
 		const int Lines = Content->requirement().min_y;
-		requirement_.min_x = 1;
-		requirement_.min_y = bEditing ? 2 : 1 + std::min(Lines, PreviewLimit) + (Lines > PreviewLimit);
+		requirement_.min_x = Border ? 3 : 1;
+		requirement_.min_y = (bEditing ? 2 : 1 + std::min(Lines, PreviewLimit) + (Lines > PreviewLimit))
+			+ (Border ? 2 : 0);
 		requirement_.flex_grow_x = 1;
 		requirement_.flex_shrink_x = 1;
 		requirement_.flex_grow_y = bEditing;
 		requirement_.flex_shrink_y = 1;
 		// Only the viewport participates in parent scrolling, never the full document.
-		requirement_.focused.box = {0, 0, 0, bEditing ? 1 : 0};
+		requirement_.focused.box = {0, 0, 0, bEditing ? (Border ? 2 : 1) : 0};
 	}
 
 	void SetBox(ftxui::Box Area) override
@@ -70,6 +75,14 @@ public:
 		children_[0]->SetBox(Heading);
 		Body = Area;
 		Body.y_min++;
+		if (Border) {
+			Border->ComputeRequirement();
+			Border->SetBox(Body);
+			Body.x_min++;
+			Body.x_max--;
+			Body.y_min++;
+			Body.y_max--;
+		}
 		const int Height = std::max(0, Body.y_max - Body.y_min + 1);
 		const int Lines = Content->requirement().min_y;
 		bScrollbar = bEditing && Lines > Height && Area.x_max > Area.x_min;
@@ -93,6 +106,9 @@ public:
 		using namespace ftxui;
 		const AutoReset<Box> Clip(&Screen.stencil, Box::Intersection(box_, Screen.stencil));
 		children_[0]->Render(Screen);
+		if (Border) {
+			Border->Render(Screen);
+		}
 		if (Body.IsEmpty()) {
 			return;
 		}
@@ -136,6 +152,7 @@ public:
 
 private:
 	ftxui::Element Content;
+	ftxui::Element Border;
 	bool bEditing;
 	int PreviewLimit;
 	int VisibleLines = 0;
@@ -349,11 +366,10 @@ CTextInputView::CTextInputView(STextInputViewParams Params)
 					Heading = std::move(Heading) | focus;
 				}
 				Field = hbox({
-					text("  "),
 					std::move(Field) | xflex
 				}) | bgcolor(bEditing ? TUITheme::BG_SURFACE : Background);
 				return std::make_shared<CMultilinePresentation>(std::move(Heading), std::move(Field),
-					bEditing, State->Params.PreviewMaxLines) | bgcolor(Background) | reflect(State->WrappedBounds);
+					bEditing, State->Params.PreviewMaxLines, State->Params.bContentBorder) | bgcolor(Background) | reflect(State->WrappedBounds);
 			}
 			if (State->Params.bMultiline) {
 				return vbox({

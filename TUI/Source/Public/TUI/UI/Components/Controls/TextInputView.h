@@ -22,6 +22,7 @@ struct STextInputViewParams {
 	bool bMultiline = false;
 	bool bExpandOnInsert = false;
 	int PreviewMaxLines = 4;
+	bool bContentBorder = false;
 };
 
 class CTextInputView {

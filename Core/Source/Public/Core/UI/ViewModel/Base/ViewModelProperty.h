@@ -9,7 +9,7 @@ public:
 public:
 	void SetData(const T& InData) {	
 		if (Setter) {
-			Setter(Data);
+			Setter(InData);
 		} else {
 			Data = InData;
 		}

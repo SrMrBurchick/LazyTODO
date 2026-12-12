@@ -7,6 +7,8 @@
 
 class CEntityViewModel : public IViewModel {
 public:
+	using FOnContentChanged = std::function<void()>;
+public:
 	virtual ~CEntityViewModel();
 	virtual bool HasSource() const override { return !Source.expired(); }
 
@@ -21,6 +23,7 @@ public:
 	TViewModelProperty<std::string> Title;
 	TViewModelProperty<std::string> Description;
 	TViewModelProperty<EEntityState> State;
+	FOnContentChanged OnContentChanged;
 
 protected:
 	std::weak_ptr<CEntity> Source;

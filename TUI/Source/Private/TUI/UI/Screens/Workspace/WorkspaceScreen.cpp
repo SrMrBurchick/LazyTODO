@@ -64,7 +64,6 @@ void CWorkspaceScreen::BindToSource(CWorkspaceViewModel* Source)
 	UpdateInspector();
 }
 
-
 void CWorkspaceScreen::Refresh()
 {
 	Home->Refresh();

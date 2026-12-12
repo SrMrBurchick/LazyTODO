@@ -82,7 +82,7 @@ CInspectorSpace::CInspectorSpace()
 		  if (auto Model = Item.lock(); !bRefreshing && Model && Model->HasSource() && Model->Description.GetData() != Value) {
 			  Model->Description.SetData(Value);
 		  }
-	  }, .bCompact = true, .bMultiline = true, .bExpandOnInsert = true}),
+	  }, .bCompact = true, .bMultiline = true, .bExpandOnInsert = true, .bContentBorder = true}),
 	  StateInput({.Label = "State:", .Items = {"☐ Todo", "◐ In Progress", "✓ Completed"}, .LabelWidth = InspectorLabelWidth, .OnSelectionChanged = [this](int Index) {
 		  if (auto Model = Item.lock(); !bRefreshing && Model && Model->HasSource() && !HasType(EEntityType::Project)) {
 			  Model->State.SetData(static_cast<EEntityState>(Index));
@@ -264,8 +264,8 @@ ftxui::Element CInspectorSpace::RenderBody()
 		Rows.push_back(RenderTargetInfo(TargetInfo));
 	}
 	const int PropertyRows = HasType(EEntityType::Project) ? 1 : HasType(EEntityType::SubTask) ? 4 : 3;
-	// Breadcrumb, properties, separator, editor label/text row, and optional Overview.
-	const int MinimumHeight = 1 + PropertyRows + 1 + 2 + (HasType(EEntityType::Project) ? 6 : 0);
+	// Breadcrumb, properties, separator, bordered editor label/text row, and optional Overview.
+	const int MinimumHeight = 1 + PropertyRows + 1 + 4 + (HasType(EEntityType::Project) ? 6 : 0);
 	auto Viewport = std::make_shared<Box>();
 	return std::make_shared<CInspectorBodyLayout>(vbox(std::move(Rows)), MinimumHeight, Viewport)
 		| vscroll_indicator | yframe | reflect(*Viewport) | yflex_shrink | xflex;

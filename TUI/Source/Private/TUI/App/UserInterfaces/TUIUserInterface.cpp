@@ -223,8 +223,6 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 				} else {
 					NotificationViewPtr->ShowError("Delete result", std::format("Failed to delete entity: {}. Reason: {}", EntityInfo.Name, Result.error().Message));
 				}
-				// TODO: Wire actual entity deletion.
-				(void)EntityInfo;
 			}));
 		}
 	};
