@@ -1,4 +1,5 @@
 #include "TUI/UI/PopUps/Connection/Flow/NewConnectionFlow.h"
+#include "TUI/Utils/ApplicationPaths.h"
 #include "TUI/UI/PopUps/Base/PopUp.h"
 #include "TUI/UI/PopUps/Connection/Steps/ConnectionOverviewPopUpView.h"
 #include "TUI/UI/PopUps/Connection/Steps/ConnectionParamsPopUpView.h"
@@ -12,7 +13,9 @@ CNewConnectionFlow::CNewConnectionFlow(CPopUp& NewHost)
 void CNewConnectionFlow::Start()
 {
 	// Step callbacks keep the draft alive until the last popup closes.
-	ShowConnectionParams(std::make_shared<SNewConnectionDraft>());
+	auto Draft = std::make_shared<SNewConnectionDraft>();
+	Draft->LocalPath = ApplicationPaths::ToUtf8(ApplicationPaths::ResolveDatabasePath(""));
+	ShowConnectionParams(Draft);
 }
 
 void CNewConnectionFlow::Cancel()

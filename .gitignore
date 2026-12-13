@@ -5,3 +5,7 @@ Videos/
 **/build
 **/**build**
 **/**log
+!TUI/Source/Private/TUI/UI/Platform/FileDialog/
+!TUI/Source/Private/TUI/UI/Platform/FileDialog/**
+!TUI/Source/Public/TUI/UI/Platform/FileDialog/
+!TUI/Source/Public/TUI/UI/Platform/FileDialog/**

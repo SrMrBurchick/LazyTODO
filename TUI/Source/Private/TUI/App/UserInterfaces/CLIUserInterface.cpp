@@ -3,6 +3,7 @@
 #include "Core/Domain/Base/Entity.h"
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
 #include "TUI/System/Logger.h"
+#include "TUI/Utils/ApplicationPaths.h"
 #include <charconv>
 #include <cstdio>
 #include <optional>
@@ -56,7 +57,7 @@ CCLIUserInterface::~CCLIUserInterface()
 
 void CCLIUserInterface::Connect(const SApplicationParams&)
 {
-	LOG_WARNING("Select the SQLite connection in LazyTODO.conf.json before starting LazyTODO.");
+	LOG_WARNING("Select the SQLite connection in %s before starting LazyTODO.", ApplicationPaths::ToUtf8(ApplicationPaths::GetConfigPath()).c_str());
 }
 
 void CCLIUserInterface::Add(const SApplicationParams& Params)

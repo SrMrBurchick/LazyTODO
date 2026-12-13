@@ -7,6 +7,8 @@
 #include <utility>
 #include <fstream>
 #include <iostream>
+#include <filesystem>
+#include <vector>
 
 template <typename... Args>
 void Logger::log(const ELogLevel Level, const char* format, Args&&... args)
@@ -20,7 +22,7 @@ void Logger::log(const ELogLevel Level, const char* format, Args&&... args)
 	if (auto Instance = GetInstance()) {
 		if (Instance->LogType == ELogType::File) {
 			if (!Instance->LogFilePath.empty()) {
-				std::ofstream LogFile(Instance->LogFilePath.c_str(), std::fstream::in | std::fstream::out | std::fstream::app);
+				std::ofstream LogFile(std::filesystem::path(std::u8string(Instance->LogFilePath.begin(), Instance->LogFilePath.end())), std::fstream::in | std::fstream::out | std::fstream::app);
 				LogFile << LogMessage << std::endl;
 				LogFile.close();
 				return;
@@ -34,22 +36,12 @@ void Logger::log(const ELogLevel Level, const char* format, Args&&... args)
 template <typename... T>
 std::string printf_format(const char* pattern, T&&... values)
 {
-    char* buffer = nullptr;
+    const int length = std::snprintf(nullptr, 0, pattern, values...);
+    if (length < 0) return {};
+    std::vector<char> buffer(static_cast<std::size_t>(length) + 1);
+    std::snprintf(buffer.data(), buffer.size(), pattern, values...);
+    return std::string(buffer.data(), static_cast<std::size_t>(length));
 
-    const int length = ::asprintf(
-        &buffer,
-        pattern,
-        std::forward<T>(values)...
-    );
-
-    if (length < 0) {
-        return {};
-    }
-
-    std::string result(buffer, static_cast<size_t>(length));
-    std::free(buffer);
-
-    return result;
 }
 
 // Format log message with timestamp and variadic parameters
@@ -67,7 +59,12 @@ std::string Logger::formatLogMessage(const ELogLevel Level, const char* format, 
     std::time_t now = std::time(nullptr);
     std::tm dateTime{};
 
-    if (localtime_r(&now, &dateTime)) {
+#ifdef _WIN32
+    const bool HasTime = localtime_s(&dateTime, &now) == 0;
+#else
+    const bool HasTime = localtime_r(&now, &dateTime) != nullptr;
+#endif
+    if (HasTime) {
         char timestamp[32];
 
         if (std::strftime(

@@ -3,6 +3,10 @@
 #include <string>
 #include <atomic>
 
+#ifndef __FILE_NAME__
+#define __FILE_NAME__ __FILE__
+#endif
+
 enum ELogLevel {
     INFO = 0,
     WARNING,

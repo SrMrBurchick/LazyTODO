@@ -1,3 +1,4 @@
+#include "TUI/Utils/ApplicationPaths.h"
 #include "TUI/UI/PopUps/Connection/Steps/ConnectionParamsPopUpView.h"
 #include "TUI/UI/Style/Theme.h"
 #include "ftxui/component/component.hpp"
@@ -81,7 +82,7 @@ bool CConnectionParamsPopUpView::SaveParameters()
 	const auto& Url = RemoteView.GetUrl();
 	const int Port = RemoteView.GetPort();
 	if (IsLocal() && Path.find_first_not_of(" \t\r\n") == std::string::npos) {
-		Error = "Enter a directory path.";
+		Error = "Enter a database file path.";
 		return false;
 	}
 	if (!IsLocal() && Url.find_first_not_of(" \t\r\n") == std::string::npos) {
@@ -95,7 +96,7 @@ bool CConnectionParamsPopUpView::SaveParameters()
 
 	Draft.Type = IsLocal() ? EConnectionType::Local : EConnectionType::Remote;
 	Draft.LocalDatabaseType = LocalView.GetDatabaseType();
-	Draft.LocalPath = Path;
+	Draft.LocalPath = IsLocal() ? ApplicationPaths::ToUtf8(ApplicationPaths::ResolveDatabasePath(Path)) : Path;
 	Draft.RemoteUrl = Url;
 	Draft.RemotePort = Port;
 	return true;

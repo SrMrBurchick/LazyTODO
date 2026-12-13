@@ -1,5 +1,6 @@
 #include "TUI/App/Application.h"
 #include "TUI/System/Logger.h"
+#include "TUI/Utils/ApplicationPaths.h"
 #include "TUI/App/UserInterface/CLIUserInterface.h"
 #include "TUI/App/UserInterface/TUIUserInterface.h"
 #include "TUI/Database/SQLiteDatabase.h"
@@ -21,8 +22,11 @@ CTUIApplication::~CTUIApplication()
 
 TResult<void> CTUIApplication::InitializePlatform()
 {
+	ApplicationPaths::CreateDirectories();
+	const auto LogPath = ApplicationPaths::ToUtf8(ApplicationPaths::GetLogsDirectory() / "LazyTODO.log");
+	Logger::SetLogType(ELogType::File, LogPath.c_str());
 	DatabaseManager.RegisterDatabaseType<CSQLiteDatabase>();
-	if (!Config.Initialize(new CJSONSerrializer())) {
+	if (!Config.Initialize(new CJSONSerrializer(ApplicationPaths::GetConfigPath()))) {
 		return TError(SError{
 			.Code = EErrorCode::ConfigError,
 			.Message = "Failed to initialize config"
@@ -78,7 +82,6 @@ void CTUIApplication::Run(int argc, char* argv[])
 
 	switch(Params.Mode) {
 	case EAppMode::TUI:
-		Logger::SetLogType(ELogType::File, "LazyTODO.log");
 		UserInterface = std::make_unique<CTUIUserInterface>(Context, Config);
 		break;
 	case EAppMode::CLI:

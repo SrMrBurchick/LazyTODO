@@ -2,9 +2,61 @@
 #include "Core/System/Config.h"
 #include "nlohmann/json.hpp"
 #include <fstream>
+#include <chrono>
+#include <stdexcept>
+#include "TUI/Utils/ApplicationPaths.h"
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include "TUI/System/Logger.h"
 
 using namespace nlohmann;
+
+CJSONSerrializer::CJSONSerrializer(std::filesystem::path Path) : ConfigPath(std::move(Path)) {}
+
+static void WriteConfig(const std::filesystem::path& Path, const json& Content, bool NewFile)
+{
+ namespace fs = std::filesystem;
+ auto Output = Path;
+ if (!NewFile) Output += ".tmp." + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+ try {
+  std::ofstream File(Output, std::ios::out | std::ios::noreplace);
+  if (!File) throw std::runtime_error("Cannot create configuration file: " + ApplicationPaths::ToUtf8(Output));
+  File << std::setw(4) << Content << '\n';
+  File.flush();
+  if (!File) throw std::runtime_error("Cannot write configuration file: " + ApplicationPaths::ToUtf8(Output));
+  File.close();
+  if (!File) throw std::runtime_error("Cannot close configuration file");
+  if (!NewFile) {
+#ifdef _WIN32
+   if (!MoveFileExW(Output.c_str(), Path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) throw std::runtime_error("Cannot replace configuration file");
+#else
+   fs::rename(Output, Path);
+#endif
+  }
+ } catch (...) {
+  if (!NewFile) { std::error_code Error; fs::remove(Output, Error); }
+  throw;
+ }
+}
+
+static void NormalizeLocalPaths(json& Object, const std::filesystem::path& LegacyDirectory)
+{
+ if (Object.is_object()) {
+  if (Object.contains("Path") && Object.contains("Type") && Object["Type"] == 0) {
+   auto Path = ApplicationPaths::FromUtf8(Object["Path"].get<std::string>());
+   if (!Path.empty() && Path.is_relative()) {
+    if (LegacyDirectory.empty()) throw std::runtime_error("Relative database path in config.json. Replace it with its original absolute path before launching.");
+    Path = LegacyDirectory / Path;
+    if (!std::filesystem::is_regular_file(Path)) throw std::runtime_error("Legacy relative database does not exist: " + ApplicationPaths::ToUtf8(Path));
+    Object["Path"] = ApplicationPaths::ToUtf8(std::filesystem::canonical(Path));
+   }
+  }
+  for (auto& Value : Object.items()) NormalizeLocalPaths(Value.value(), LegacyDirectory);
+ } else if (Object.is_array()) {
+  for (auto& Value : Object) NormalizeLocalPaths(Value, LegacyDirectory);
+ }
+}
 
 static void ParseConnectionParams(SConnectionParams* Params, const json::value_type& Object)
 {
@@ -134,14 +186,8 @@ void CJSONSerrializer::Serrialize(const CConfig& Config)
 		NewConfig[NConfigFields::LAST_CONNECTION_FIELD] = ConnectionObject;
 	}
 
-	std::ofstream File(DEFAULT_CONFIG);
-
-	if (!File.is_open()) {
-		LOG_WARNING("Failed to open config for writing!");
-		return;
-	}
-
-	File << std::setw(4) << NewConfig << '\n';}
+	WriteConfig(ConfigPath, NewConfig, !std::filesystem::exists(ConfigPath));
+}
 
 void CJSONSerrializer::Deserrialize(CConfig& Config)
 {
@@ -152,18 +198,22 @@ void CJSONSerrializer::Deserrialize(CConfig& Config)
 			.Params = {.Type = EConnectionType::Remote, .Params = SRemoteParams{}}
 		}
 	};
-	std::ifstream f(DEFAULT_CONFIG);
-	if (!f.is_open()) {
-		LOG_WARNING("Failed to open config!");
+	const bool NewFile = !std::filesystem::exists(ConfigPath);
+	const auto Legacy = std::filesystem::current_path() / "LazyTODO.conf.json";
+	const bool Migrate = NewFile && std::filesystem::exists(Legacy);
+	if (NewFile && !Migrate) {
+		Serrialize(Config);
 		return;
 	}
-	json Content = json::parse(f);
-	if (Content.is_null()) {
-		LOG_WARNING("Config is empty!");
-		return;
-	}
+	std::ifstream File(Migrate ? Legacy : ConfigPath);
+	if (!File) throw std::runtime_error("Cannot read configuration file");
+	json Content = json::parse(File);
+	if (File.bad()) throw std::runtime_error("Failed reading configuration file");
+	if (!Content.is_object() || (Content.contains("Connections") && !Content["Connections"].is_array()))
+		throw std::runtime_error("Invalid configuration object or Connections array");
+	NormalizeLocalPaths(Content, Migrate ? Legacy.parent_path() : std::filesystem::path{});
 
-	if (Content[NConfigFields::CONNECTIONS_FIELD].is_array()) {
+	if (Content.contains(NConfigFields::CONNECTIONS_FIELD) && Content[NConfigFields::CONNECTIONS_FIELD].is_array()) {
 		for (const auto& ConnectionItem : Content[NConfigFields::CONNECTIONS_FIELD]) {
 			SConnection Connection{};
 			if (ConnectionItem.contains(NConfigFields::CONNECTION_FIELD)) {
@@ -180,7 +230,7 @@ void CJSONSerrializer::Deserrialize(CConfig& Config)
 					LOG_WARNING("Failed to add connection to config! %d:%s", Result.error().Code, Result.error().Message.c_str());
 				}
 			} else {
-				LOG_WARNING("Invalid connection");
+				throw std::runtime_error("Invalid configured connection");
 			}
 		}
 	}
@@ -195,4 +245,6 @@ void CJSONSerrializer::Deserrialize(CConfig& Config)
 			ParseDatabaseConnectionParams(&Config.LastActiveConnection.Database, ConnectionItem[NConfigFields::DATABASE_FIELD]);
 		}
 	}
+	if (Migrate) WriteConfig(ConfigPath, Content, true);
+
 }
