@@ -12,39 +12,39 @@ bool CSQLiteDatabase::IsConnectedTo(const SDatabaseConnectionParams& Params) con
 
 TResult<void> CSQLiteDatabase::InitializeSchema()
 {
-    char* ErrorMessage = nullptr;
+	char* ErrorMessage = nullptr;
 
-    const auto& TablesSchema = SQL::Scripts::Sqlite::Definitions::Tables;
-    if (sqlite3_exec(Connection, TablesSchema.data(), nullptr, nullptr, &ErrorMessage) != SQLITE_OK) {
-        std::string Error = ErrorMessage ? ErrorMessage : sqlite3_errmsg(Connection);
-        if (ErrorMessage) {
-            sqlite3_free(ErrorMessage);
-        }
+	const auto& TablesSchema = SQL::Scripts::Sqlite::Definitions::Tables;
+	if (sqlite3_exec(Connection, TablesSchema.data(), nullptr, nullptr, &ErrorMessage) != SQLITE_OK) {
+		std::string Error = ErrorMessage ? ErrorMessage : sqlite3_errmsg(Connection);
+		if (ErrorMessage) {
+			sqlite3_free(ErrorMessage);
+		}
 
-        return TError(SError{
-            .Code = EErrorCode::DatabaseError,
-            .Message = std::format(
-                "Failed to initialize database tables schema. {}",
-                Error
-            )
-        });
-    }
+		return TError(SError{
+			.Code = EErrorCode::DatabaseError,
+			.Message = std::format(
+				"Failed to initialize database tables schema. {}",
+				Error
+			)
+		});
+	}
 
 	const auto& ViewsSchema = SQL::Scripts::Sqlite::Definitions::Views;
-    if (sqlite3_exec(Connection, ViewsSchema.data(), nullptr, nullptr, &ErrorMessage) != SQLITE_OK) {
-        std::string Error = ErrorMessage ? ErrorMessage : sqlite3_errmsg(Connection);
-        if (ErrorMessage) {
-            sqlite3_free(ErrorMessage);
-        }
+	if (sqlite3_exec(Connection, ViewsSchema.data(), nullptr, nullptr, &ErrorMessage) != SQLITE_OK) {
+		std::string Error = ErrorMessage ? ErrorMessage : sqlite3_errmsg(Connection);
+		if (ErrorMessage) {
+			sqlite3_free(ErrorMessage);
+		}
 
-        return TError(SError{
-            .Code = EErrorCode::DatabaseError,
-            .Message = std::format(
-                "Failed to initialize database views schema. {}",
-                Error
-            )
-        });
-    }
+		return TError(SError{
+			.Code = EErrorCode::DatabaseError,
+			.Message = std::format(
+				"Failed to initialize database views schema. {}",
+				Error
+			)
+		});
+	}
 
 	return {};
 }
@@ -68,19 +68,19 @@ TResult<void> CSQLiteDatabase::Connect(const SDatabaseConnectionParams& Params)
 		});
 	}
 
-    char* ErrorMessage = nullptr;
-    if (sqlite3_exec(Connection, "PRAGMA foreign_keys = ON;", nullptr, nullptr, &ErrorMessage) != SQLITE_OK) {
-        std::string Error = ErrorMessage ? ErrorMessage : "Failed to enable foreign keys";
-        sqlite3_free(ErrorMessage);
+	char* ErrorMessage = nullptr;
+	if (sqlite3_exec(Connection, "PRAGMA foreign_keys = ON;", nullptr, nullptr, &ErrorMessage) != SQLITE_OK) {
+		std::string Error = ErrorMessage ? ErrorMessage : "Failed to enable foreign keys";
+		sqlite3_free(ErrorMessage);
 
-        sqlite3_close(Connection);
-        Connection = nullptr;
+		sqlite3_close(Connection);
+		Connection = nullptr;
 
-        return TError(SError{
-            .Code = EErrorCode::DatabaseError,
-            .Message = Error
-        });
-    }
+		return TError(SError{
+			.Code = EErrorCode::DatabaseError,
+			.Message = Error
+		});
+	}
 
 	auto Result = InitializeSchema();
 	if (!Result) {
@@ -122,9 +122,9 @@ int CSQLiteDatabase::ParseProjects(void* Context, int ColumnCount, char** Values
 
 	auto* Projects = static_cast<std::vector<CProject>*>(Context);
 
-    CProject Item{};
+	CProject Item{};
 
-    for (int i = 0; i < ColumnCount; ++i)
+	for (int i = 0; i < ColumnCount; ++i)
 	{
 		const std::string_view Column = ColumnNames[i];
 		const char* Value = Values[i];
@@ -144,7 +144,7 @@ int CSQLiteDatabase::ParseProjects(void* Context, int ColumnCount, char** Values
 
 	Projects->push_back(std::move(Item));
 
-    return 0;
+	return 0;
 }
 
 CTask CSQLiteDatabase::ParseTask(sqlite3_stmt* Statement)
@@ -154,14 +154,14 @@ CTask CSQLiteDatabase::ParseTask(sqlite3_stmt* Statement)
 		return {};
 	}
 
-    CTask Item{};
+	CTask Item{};
 	const int ColumnCount = sqlite3_column_count(Statement);
 
 	for (int i = 0; i < ColumnCount; ++i) {
 		const std::string_view Column = sqlite3_column_name(Statement, i);
-        if (sqlite3_column_type(Statement, i) == SQLITE_NULL) {
-            continue;
-        }
+		if (sqlite3_column_type(Statement, i) == SQLITE_NULL) {
+			continue;
+		}
 
 		if (Column == "id") {
 			Item.Id = sqlite3_column_int64(Statement, i);
@@ -186,14 +186,14 @@ CSubTask CSQLiteDatabase::ParseSubTask(sqlite3_stmt* Statement)
 		return {};
 	}
 
-    CSubTask Item{};
+	CSubTask Item{};
 	const int ColumnCount = sqlite3_column_count(Statement);
 
 	for (int i = 0; i < ColumnCount; ++i) {
 		const std::string_view Column = sqlite3_column_name(Statement, i);
-        if (sqlite3_column_type(Statement, i) == SQLITE_NULL) {
-            continue;
-        }
+		if (sqlite3_column_type(Statement, i) == SQLITE_NULL) {
+			continue;
+		}
 
 		if (Column == "id") {
 			Item.Id = sqlite3_column_int64(Statement, i);
@@ -221,7 +221,7 @@ int CSQLiteDatabase::ParseTasks(void* Context, int ColumnCount, char** Values, c
 
 	auto* Tasks = static_cast<std::vector<CTask>*>(Context);
 
-    CTask Item{};
+	CTask Item{};
 
 	for (int i = 0; i < ColumnCount; ++i) {
 		const std::string_view Column = ColumnNames[i];
@@ -267,9 +267,9 @@ CSubTask CSQLiteDatabase::GetSubTask(int Id, int ParentTaskId) const
 std::vector<CProject> CSQLiteDatabase::GetProjects() const
 {
 	std::vector<CProject> Projects;
-    char* ErrorMessage = nullptr;
+	char* ErrorMessage = nullptr;
 
-    constexpr auto Query = SQL::Scripts::Sqlite::Views::ViewGetProjects.data();
+	constexpr auto Query = SQL::Scripts::Sqlite::Views::ViewGetProjects.data();
 	if (sqlite3_exec(Connection, Query, &CSQLiteDatabase::ParseProjects, &Projects, &ErrorMessage) != SQLITE_OK ) {
 		LOG_WARNING("Failed to execute querie: %s", ErrorMessage);
 		return {};
@@ -281,9 +281,9 @@ std::vector<CProject> CSQLiteDatabase::GetProjects() const
 std::vector<CTask> CSQLiteDatabase::GetStandaloneTasks() const
 {
 	std::vector<CTask> Tasks;
-    char* ErrorMessage = nullptr;
+	char* ErrorMessage = nullptr;
 
-    constexpr auto Query = SQL::Scripts::Sqlite::Views::ViewGetStandaloneTasks.data();
+	constexpr auto Query = SQL::Scripts::Sqlite::Views::ViewGetStandaloneTasks.data();
 
 	if (sqlite3_exec(Connection, Query, &CSQLiteDatabase::ParseTasks, &Tasks, &ErrorMessage) != SQLITE_OK ) {
 		LOG_WARNING("Failed to execute querie: %s", ErrorMessage);
@@ -296,9 +296,9 @@ std::vector<CTask> CSQLiteDatabase::GetStandaloneTasks() const
 std::vector<CTask> CSQLiteDatabase::GetTasks(int ProjectId) const
 {
 	std::vector<CTask> Tasks;
-    char* ErrorMessage = nullptr;
+	char* ErrorMessage = nullptr;
 
-    constexpr auto Query = SQL::Scripts::Sqlite::Views::ViewGetProjectTasks;
+	constexpr auto Query = SQL::Scripts::Sqlite::Views::ViewGetProjectTasks;
 	sqlite3_stmt* Statement = nullptr;
 	if (sqlite3_prepare(Connection, Query.data(), Query.size(), &Statement, nullptr)) {
 		LOG_WARNING("Failed to create SQLITE request: %s", sqlite3_errmsg(Connection));
@@ -329,9 +329,9 @@ std::vector<CTask> CSQLiteDatabase::GetTasks(int ProjectId) const
 std::vector<CSubTask> CSQLiteDatabase::GetSubTasks(int ParentTaskId) const
 {
 	std::vector<CSubTask> SubTasks;
-    char* ErrorMessage = nullptr;
+	char* ErrorMessage = nullptr;
 
-    constexpr auto Query = SQL::Scripts::Sqlite::Views::ViewGetSubtasks;
+	constexpr auto Query = SQL::Scripts::Sqlite::Views::ViewGetSubtasks;
 	sqlite3_stmt* Statement = nullptr;
 	if (sqlite3_prepare(Connection, Query.data(), Query.size(), &Statement, nullptr)) {
 		LOG_WARNING("Failed to create SQLITE request: %s", sqlite3_errmsg(Connection));
@@ -413,14 +413,14 @@ TResult<void> CSQLiteDatabase::Update(const CEntity& InEntity)
 	sqlite3_finalize(Statement);
 
 	switch (InEntity.GetType()) {
-	case EEntityType::Task:
-		Query = SQL::Scripts::Sqlite::Procedures::Tasks::UpdateState;
-		break;
-	case EEntityType::SubTask:
-		Query = SQL::Scripts::Sqlite::Procedures::Subtasks::UpdateState;
-		break;
-	default:
-		return {};
+		case EEntityType::Task:
+			Query = SQL::Scripts::Sqlite::Procedures::Tasks::UpdateState;
+			break;
+		case EEntityType::SubTask:
+			Query = SQL::Scripts::Sqlite::Procedures::Subtasks::UpdateState;
+			break;
+		default:
+			return {};
 	}
 
 	Statement = nullptr;
@@ -536,130 +536,130 @@ TResult<int64_t> CSQLiteDatabase::Add(const CEntity& InEntity)
 
 TResult<void> CSQLiteDatabase::Delete(const SEntityRef& InEntity)
 {
-    std::string_view Query;
+	std::string_view Query;
 
-    switch (InEntity.Type) {
-        case EEntityType::Project:
-            Query = SQL::Scripts::Sqlite::Procedures::Projects::Delete;
-            break;
-        case EEntityType::Task:
-            Query = SQL::Scripts::Sqlite::Procedures::Tasks::Delete;
-            break;
-        case EEntityType::SubTask:
-            Query = SQL::Scripts::Sqlite::Procedures::Subtasks::Delete;
-            break;
-        default:
-            return TError(SError{
-                .Code = EErrorCode::InvalidData,
-                .Message = "Unknown entity type"
-            });
-    }
+	switch (InEntity.Type) {
+		case EEntityType::Project:
+			Query = SQL::Scripts::Sqlite::Procedures::Projects::Delete;
+			break;
+		case EEntityType::Task:
+			Query = SQL::Scripts::Sqlite::Procedures::Tasks::Delete;
+			break;
+		case EEntityType::SubTask:
+			Query = SQL::Scripts::Sqlite::Procedures::Subtasks::Delete;
+			break;
+		default:
+			return TError(SError{
+				.Code = EErrorCode::InvalidData,
+				.Message = "Unknown entity type"
+			});
+	}
 
 
-    auto MakeError = [](const std::string& InMessage) -> TResult<void> {
-        LOG_CRITICAL("%s", InMessage.c_str());
+	auto MakeError = [](const std::string& InMessage) -> TResult<void> {
+		LOG_CRITICAL("%s", InMessage.c_str());
 
-        return TError(SError{
-            .Code = EErrorCode::DatabaseError,
-            .Message = InMessage
-        });
-    };
+		return TError(SError{
+			.Code = EErrorCode::DatabaseError,
+			.Message = InMessage
+		});
+	};
 
-    if (sqlite3_exec(Connection, "SAVEPOINT DeleteEntity;", nullptr, nullptr, nullptr) != SQLITE_OK) {
-        return MakeError(sqlite3_errmsg(Connection));
-    }
+	if (sqlite3_exec(Connection, "SAVEPOINT DeleteEntity;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+		return MakeError(sqlite3_errmsg(Connection));
+	}
 
-    auto Rollback = [&]() {
-        if (sqlite3_exec( Connection, "ROLLBACK TO SAVEPOINT DeleteEntity;", nullptr, nullptr, nullptr) != SQLITE_OK) {
-            LOG_CRITICAL("%s", sqlite3_errmsg(Connection));
-            return;
-        }
+	auto Rollback = [&]() {
+		if (sqlite3_exec( Connection, "ROLLBACK TO SAVEPOINT DeleteEntity;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+			LOG_CRITICAL("%s", sqlite3_errmsg(Connection));
+			return;
+		}
 
-        if (sqlite3_exec( Connection, "RELEASE SAVEPOINT DeleteEntity;", nullptr, nullptr, nullptr) != SQLITE_OK) {
-            LOG_CRITICAL("%s", sqlite3_errmsg(Connection));
-        }
-    };
+		if (sqlite3_exec( Connection, "RELEASE SAVEPOINT DeleteEntity;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+			LOG_CRITICAL("%s", sqlite3_errmsg(Connection));
+		}
+	};
 
-    auto ExecuteScript = [&]() -> TResult<void> {
-        const char* Current = Query.data();
-        const char* End = Current + Query.size();
+	auto ExecuteScript = [&]() -> TResult<void> {
+		const char* Current = Query.data();
+		const char* End = Current + Query.size();
 
-        while (Current < End) {
-            sqlite3_stmt* RawStatement = nullptr;
-            const char* Tail = nullptr;
+		while (Current < End) {
+			sqlite3_stmt* RawStatement = nullptr;
+			const char* Tail = nullptr;
 
-            const int PrepareResult = sqlite3_prepare_v2(
-                Connection,
-                Current,
-                static_cast<int>(End - Current),
-                &RawStatement,
-                &Tail
-            );
+			const int PrepareResult = sqlite3_prepare_v2(
+				Connection,
+				Current,
+				static_cast<int>(End - Current),
+				&RawStatement,
+				&Tail
+			);
 
-            std::unique_ptr<sqlite3_stmt,decltype(&sqlite3_finalize)> Statement(RawStatement, sqlite3_finalize);
+			std::unique_ptr<sqlite3_stmt,decltype(&sqlite3_finalize)> Statement(RawStatement, sqlite3_finalize);
 
-            if (PrepareResult != SQLITE_OK) {
-                return MakeError(sqlite3_errmsg(Connection));
-            }
+			if (PrepareResult != SQLITE_OK) {
+				return MakeError(sqlite3_errmsg(Connection));
+			}
 
-            Current = Tail;
+			Current = Tail;
 
-            // Skip whitespace and SQL comments.
-            if (!Statement) {
-                continue;
-            }
+			// Skip whitespace and SQL comments.
+			if (!Statement) {
+				continue;
+			}
 
-            const int ParameterIndex = sqlite3_bind_parameter_index(Statement.get(), ":targetId");
+			const int ParameterIndex = sqlite3_bind_parameter_index(Statement.get(), ":targetId");
 
-            if (ParameterIndex == 0) {
-                return MakeError("Missing :targetId parameter");
-            }
+			if (ParameterIndex == 0) {
+				return MakeError("Missing :targetId parameter");
+			}
 
-            if (sqlite3_bind_int64(Statement.get(), ParameterIndex, InEntity.Id) != SQLITE_OK) {
-                return MakeError(sqlite3_errmsg(Connection));
-            }
+			if (sqlite3_bind_int64(Statement.get(), ParameterIndex, InEntity.Id) != SQLITE_OK) {
+				return MakeError(sqlite3_errmsg(Connection));
+			}
 
-            if (sqlite3_step(Statement.get()) != SQLITE_DONE) {
-                return MakeError(sqlite3_errmsg(Connection));
-            }
-        }
+			if (sqlite3_step(Statement.get()) != SQLITE_DONE) {
+				return MakeError(sqlite3_errmsg(Connection));
+			}
+		}
 
-        return {};
-    };
+		return {};
+	};
 
-    auto Result = ExecuteScript();
+	auto Result = ExecuteScript();
 
-    if (!Result) {
-        Rollback();
-        return Result;
-    }
+	if (!Result) {
+		Rollback();
+		return Result;
+	}
 
-    if (sqlite3_exec(Connection, "RELEASE SAVEPOINT DeleteEntity;", nullptr, nullptr, nullptr) != SQLITE_OK) {
-        std::string Error = sqlite3_errmsg(Connection);
-        Rollback();
-        return MakeError(Error);
-    }
+	if (sqlite3_exec(Connection, "RELEASE SAVEPOINT DeleteEntity;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+		std::string Error = sqlite3_errmsg(Connection);
+		Rollback();
+		return MakeError(Error);
+	}
 
-    return {};
+	return {};
 }
 
 TResult<void> CSQLiteDatabase::Move(const SEntityRef& EntityRef, const int NewId)
 {
-    std::string_view Query;
+	std::string_view Query;
 
-    switch (EntityRef.Type) {
-        case EEntityType::Task:
-            Query = SQL::Scripts::Sqlite::Procedures::Tasks::Move;
-            break;
-        case EEntityType::SubTask:
-            Query = SQL::Scripts::Sqlite::Procedures::Subtasks::Move;
-            break;
-        default:
-            return TError(SError{
-                .Code = EErrorCode::InvalidData,
-                .Message = "Unknown entity type"
-            });
-    }
+	switch (EntityRef.Type) {
+		case EEntityType::Task:
+			Query = SQL::Scripts::Sqlite::Procedures::Tasks::Move;
+			break;
+		case EEntityType::SubTask:
+			Query = SQL::Scripts::Sqlite::Procedures::Subtasks::Move;
+			break;
+		default:
+			return TError(SError{
+				.Code = EErrorCode::InvalidData,
+				.Message = "Unknown entity type"
+			});
+	}
 
 	sqlite3_stmt* Statement = nullptr;
 	sqlite3_prepare(Connection, Query.data(), Query.size(), &Statement, nullptr);

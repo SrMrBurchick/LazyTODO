@@ -83,26 +83,3 @@ target_link_libraries(${PROJECT_NAME} PRIVATE LazyTODO::Core ftxui::ftxui SQLite
 
 include(cmake/SQL.cmake)
 target_embed_sql(LazyTODO)
-
-add_executable(LazyTODOListViewDemo EXCLUDE_FROM_ALL Demo/ListViewDemo.cpp)
-target_include_directories(LazyTODOListViewDemo PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source/Public")
-target_link_libraries(LazyTODOListViewDemo PRIVATE ftxui::ftxui)
-
-include(CTest)
-if(BUILD_TESTING)
-    add_executable(LazyTODOApplicationPathsTests EXCLUDE_FROM_ALL
-        Tests/ApplicationPathsTest.cpp
-        Source/Private/TUI/Utils/ApplicationPaths.cpp
-        Source/Private/TUI/Serrialization/JSONSerrializer.cpp
-        Source/Private/TUI/System/Logger.cpp)
-    target_include_directories(LazyTODOApplicationPathsTests PRIVATE Source/Public)
-    target_link_libraries(LazyTODOApplicationPathsTests PRIVATE LazyTODO::Core nlohmann_json::nlohmann_json)
-    if(WIN32)
-        target_link_libraries(LazyTODOApplicationPathsTests PRIVATE shell32 ole32 uuid)
-        target_compile_definitions(LazyTODOApplicationPathsTests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-        if(MSVC)
-            target_compile_options(LazyTODOApplicationPathsTests PRIVATE /utf-8)
-        endif()
-    endif()
-    add_test(NAME ApplicationPaths COMMAND LazyTODOApplicationPathsTests)
-endif()

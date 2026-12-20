@@ -58,6 +58,12 @@ public:
 		State = NewState;
 	}
 
+	void SetPrioruty(const EPriority NewPriority)
+	{
+		bIsDirty |= Priority != NewPriority;
+		Priority = NewPriority;
+	}
+
 	inline bool IsDirty() const { return bIsDirty; }
 	void ResetDirty()
 	{
@@ -82,6 +88,7 @@ public:
 	std::string Name;
 	std::string Description;
 	EEntityState State = EEntityState::TODO;
+	EPriority Priority = EPriority::Normal;
 
 protected:
 	EEntityType Type;

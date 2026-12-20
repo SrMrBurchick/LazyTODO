@@ -1,8 +1,10 @@
 INSERT INTO Projects (
     title,
-    description
+    description,
+	priority
 )
 VALUES (
     :title,
-    :description
+    :description,
+	:priority
 );

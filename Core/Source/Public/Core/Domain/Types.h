@@ -14,6 +14,11 @@ enum class EEntityState {
 	Completed
 };
 
+enum class EPriority {
+	Normal = 0,
+	High
+};
+
 struct SEntityRef {
 	int Id = -1;
 	EEntityType Type = EEntityType::Unknown;

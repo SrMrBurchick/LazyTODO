@@ -26,6 +26,7 @@ public:
 	TViewModelProperty<std::string> Description;
 	TViewModelProperty<EEntityState> State;
 	TViewModelProperty<bool> bIsDirty;
+	TViewModelProperty<EPriority> Priority;
 	FOnContentChanged OnContentChanged;
 
 protected:

@@ -16,46 +16,46 @@ CJSONSerrializer::CJSONSerrializer(std::filesystem::path Path) : ConfigPath(std:
 
 static void WriteConfig(const std::filesystem::path& Path, const json& Content, bool NewFile)
 {
- namespace fs = std::filesystem;
- auto Output = Path;
- if (!NewFile) Output += ".tmp." + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
- try {
-  std::ofstream File(Output, std::ios::out | std::ios::noreplace);
-  if (!File) throw std::runtime_error("Cannot create configuration file: " + ApplicationPaths::ToUtf8(Output));
-  File << std::setw(4) << Content << '\n';
-  File.flush();
-  if (!File) throw std::runtime_error("Cannot write configuration file: " + ApplicationPaths::ToUtf8(Output));
-  File.close();
-  if (!File) throw std::runtime_error("Cannot close configuration file");
-  if (!NewFile) {
+	namespace fs = std::filesystem;
+	auto Output = Path;
+	if (!NewFile) Output += ".tmp." + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+	try {
+		std::ofstream File(Output, std::ios::out | std::ios::noreplace);
+		if (!File) throw std::runtime_error("Cannot create configuration file: " + ApplicationPaths::ToUtf8(Output));
+		File << std::setw(4) << Content << '\n';
+		File.flush();
+		if (!File) throw std::runtime_error("Cannot write configuration file: " + ApplicationPaths::ToUtf8(Output));
+		File.close();
+		if (!File) throw std::runtime_error("Cannot close configuration file");
+		if (!NewFile) {
 #ifdef _WIN32
-   if (!MoveFileExW(Output.c_str(), Path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) throw std::runtime_error("Cannot replace configuration file");
+			if (!MoveFileExW(Output.c_str(), Path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) throw std::runtime_error("Cannot replace configuration file");
 #else
-   fs::rename(Output, Path);
+			fs::rename(Output, Path);
 #endif
-  }
- } catch (...) {
-  if (!NewFile) { std::error_code Error; fs::remove(Output, Error); }
-  throw;
- }
+		}
+	} catch (...) {
+		if (!NewFile) { std::error_code Error; fs::remove(Output, Error); }
+		throw;
+	}
 }
 
 static void NormalizeLocalPaths(json& Object, const std::filesystem::path& LegacyDirectory)
 {
- if (Object.is_object()) {
-  if (Object.contains("Path") && Object.contains("Type") && Object["Type"] == 0) {
-   auto Path = ApplicationPaths::FromUtf8(Object["Path"].get<std::string>());
-   if (!Path.empty() && Path.is_relative()) {
-    if (LegacyDirectory.empty()) throw std::runtime_error("Relative database path in config.json. Replace it with its original absolute path before launching.");
-    Path = LegacyDirectory / Path;
-    if (!std::filesystem::is_regular_file(Path)) throw std::runtime_error("Legacy relative database does not exist: " + ApplicationPaths::ToUtf8(Path));
-    Object["Path"] = ApplicationPaths::ToUtf8(std::filesystem::canonical(Path));
-   }
-  }
-  for (auto& Value : Object.items()) NormalizeLocalPaths(Value.value(), LegacyDirectory);
- } else if (Object.is_array()) {
-  for (auto& Value : Object) NormalizeLocalPaths(Value, LegacyDirectory);
- }
+	if (Object.is_object()) {
+		if (Object.contains("Path") && Object.contains("Type") && Object["Type"] == 0) {
+			auto Path = ApplicationPaths::FromUtf8(Object["Path"].get<std::string>());
+			if (!Path.empty() && Path.is_relative()) {
+				if (LegacyDirectory.empty()) throw std::runtime_error("Relative database path in config.json. Replace it with its original absolute path before launching.");
+				Path = LegacyDirectory / Path;
+				if (!std::filesystem::is_regular_file(Path)) throw std::runtime_error("Legacy relative database does not exist: " + ApplicationPaths::ToUtf8(Path));
+				Object["Path"] = ApplicationPaths::ToUtf8(std::filesystem::canonical(Path));
+			}
+		}
+		for (auto& Value : Object.items()) NormalizeLocalPaths(Value.value(), LegacyDirectory);
+	} else if (Object.is_array()) {
+		for (auto& Value : Object) NormalizeLocalPaths(Value, LegacyDirectory);
+	}
 }
 
 static void ParseConnectionParams(SConnectionParams* Params, const json::value_type& Object)
@@ -65,31 +65,31 @@ static void ParseConnectionParams(SConnectionParams* Params, const json::value_t
 	}
 
 	switch(Params->Type) {
-	case EConnectionType::Local:
-		{
-			SLocalParams LocalParams;
-			if (Object.contains(NConfigFields::PATH_FIELD)) {
-				LocalParams.Path = Object[NConfigFields::PATH_FIELD].get<std::string>();
+		case EConnectionType::Local:
+			{
+				SLocalParams LocalParams;
+				if (Object.contains(NConfigFields::PATH_FIELD)) {
+					LocalParams.Path = Object[NConfigFields::PATH_FIELD].get<std::string>();
+				}
+				Params->Params.emplace<SLocalParams>(LocalParams);
 			}
-			Params->Params.emplace<SLocalParams>(LocalParams);
-		}
-		break;
-	case EConnectionType::Remote:
-		{
-			SRemoteParams RemoteParams{};
+			break;
+		case EConnectionType::Remote:
+			{
+				SRemoteParams RemoteParams{};
 
-			if (Object.contains(NConfigFields::URL_FIELD)) {
-				RemoteParams.URL = Object[NConfigFields::URL_FIELD].get<std::string>();
-			}
-			if (Object.contains(NConfigFields::PORT_FIELD)) {
-				RemoteParams.Port = Object[NConfigFields::PORT_FIELD].get<int>();
-			}
+				if (Object.contains(NConfigFields::URL_FIELD)) {
+					RemoteParams.URL = Object[NConfigFields::URL_FIELD].get<std::string>();
+				}
+				if (Object.contains(NConfigFields::PORT_FIELD)) {
+					RemoteParams.Port = Object[NConfigFields::PORT_FIELD].get<int>();
+				}
 
-			Params->Params.emplace<SRemoteParams>(RemoteParams);
-		}
-		break;
-	default:
-		break;
+				Params->Params.emplace<SRemoteParams>(RemoteParams);
+			}
+			break;
+		default:
+			break;
 	}
 }
 
@@ -121,23 +121,23 @@ static json SerializeConnectionParams(const SConnectionParams& Params)
 	Object[NConfigFields::TYPE_FIELD] = static_cast<int>(Params.Type);
 
 	switch (Params.Type) {
-	case EConnectionType::Local:
-		{
-			if (const auto* LocalParams = std::get_if<SLocalParams>(&Params.Params)) {
-				Object[NConfigFields::PATH_FIELD] = LocalParams->Path;
+		case EConnectionType::Local:
+			{
+				if (const auto* LocalParams = std::get_if<SLocalParams>(&Params.Params)) {
+					Object[NConfigFields::PATH_FIELD] = LocalParams->Path;
+				}
 			}
-		}
-		break;
-	case EConnectionType::Remote:
-		{
-			if (const auto* RemoteParams = std::get_if<SRemoteParams>(&Params.Params)) {
-				Object[NConfigFields::URL_FIELD] = RemoteParams->URL;
-				Object[NConfigFields::PORT_FIELD] = RemoteParams->Port;
+			break;
+		case EConnectionType::Remote:
+			{
+				if (const auto* RemoteParams = std::get_if<SRemoteParams>(&Params.Params)) {
+					Object[NConfigFields::URL_FIELD] = RemoteParams->URL;
+					Object[NConfigFields::PORT_FIELD] = RemoteParams->Port;
+				}
 			}
-		}
-		break;
-	default:
-		break;
+			break;
+		default:
+			break;
 	}
 
 	return Object;
@@ -165,9 +165,9 @@ void CJSONSerrializer::Serrialize(const CConfig& Config)
 	auto Result = Config.GetConfiguredConnections();
 	if (!Result) {
 		LOG_WARNING("Failed to get configured connections! %d:%s",
-			static_cast<int>(Result.error().Code),
-			Result.error().Message.c_str()
-		);
+			  static_cast<int>(Result.error().Code),
+			  Result.error().Message.c_str()
+			  );
 		return;
 	}
 
@@ -245,6 +245,8 @@ void CJSONSerrializer::Deserrialize(CConfig& Config)
 			ParseDatabaseConnectionParams(&Config.LastActiveConnection.Database, ConnectionItem[NConfigFields::DATABASE_FIELD]);
 		}
 	}
-	if (Migrate) WriteConfig(ConfigPath, Content, true);
 
+	if (Migrate) {
+		WriteConfig(ConfigPath, Content, true);
+	}
 }

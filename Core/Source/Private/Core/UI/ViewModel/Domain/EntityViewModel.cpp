@@ -69,6 +69,20 @@ void CEntityViewModel::BindToSource(std::weak_ptr<CEntity> InSource)
 
 		return false;
 	});
+
+	Priority.BindCallbacks(
+		[this](const EPriority& NewPriority){
+			if (auto SourcePtr = Source.lock()) {
+				SourcePtr->SetPrioruty(NewPriority);
+			}
+		},
+		[this]()->EPriority{
+			if (auto SourcePtr = Source.lock()) {
+				return SourcePtr->Priority;
+			}
+
+			return EPriority::Normal;
+	});
 }
 
 void CEntityViewModel::UnbindFromSource()
@@ -80,6 +94,7 @@ void CEntityViewModel::UnbindFromSource()
 	Title.Unbind();
 	Description.Unbind();
 	State.Unbind();
+	Priority.Unbind();
 	if (OnContentChanged) {
 		OnContentChanged();
 	}
