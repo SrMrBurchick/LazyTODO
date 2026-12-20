@@ -73,16 +73,10 @@ std::optional<std::string> RunPicker(std::vector<std::string> Arguments, bool& b
 	if (Path.ends_with('\n')) {
 		Path.pop_back();
 	}
-	std::error_code Error;
-	if (Path.empty() || !std::filesystem::is_directory(Path, Error)) {
-		return std::nullopt;
-	}
 	return Path;
 }
 
-}
-
-std::optional<std::string> CSystemDirectoryPicker::PickDirectory(const std::string& InitialDirectory)
+std::optional<std::string> PickPath(const std::string& InitialDirectory, bool bDirectory)
 {
 	const auto* Display = std::getenv("DISPLAY");
 	const auto* Wayland = std::getenv("WAYLAND_DISPLAY");
@@ -107,11 +101,17 @@ std::optional<std::string> CSystemDirectoryPicker::PickDirectory(const std::stri
 	for (const std::string_view Tool : {"zenity", "kdialog", "yad"}) {
 		std::vector<std::string> Arguments{std::string(Tool)};
 		if (Tool == "kdialog") {
-			Arguments.emplace_back("--getexistingdirectory");
+			Arguments.emplace_back(bDirectory ? "--getexistingdirectory" : "--getopenfilename");
 			Arguments.push_back(StartPath.empty() ? "." : StartPath.string());
+			if (!bDirectory) Arguments.emplace_back("SQLite databases (*.db *.sqlite *.sqlite3);;All Files (*)");
 		} else {
 			Arguments.emplace_back(Tool == "zenity" ? "--file-selection" : "--file");
-			Arguments.emplace_back("--directory");
+			if (bDirectory) {
+				Arguments.emplace_back("--directory");
+			} else {
+				Arguments.emplace_back("--file-filter=SQLite databases | *.db *.sqlite *.sqlite3");
+				Arguments.emplace_back("--file-filter=All Files | *");
+			}
 			if (!StartPath.empty()) {
 				Arguments.push_back("--filename=" + (StartPath / "").string());
 			}
@@ -120,13 +120,51 @@ std::optional<std::string> CSystemDirectoryPicker::PickDirectory(const std::stri
 		bool bStarted = false;
 		auto Path = RunPicker(std::move(Arguments), bStarted);
 		if (bStarted) {
-			return Path;
+			if (!Path || Path->empty()) return std::nullopt;
+			const bool bValid = bDirectory ? std::filesystem::is_directory(*Path, Error)
+										  : std::filesystem::is_regular_file(*Path, Error);
+			return bValid ? Path : std::nullopt;
 		}
 	}
 	return std::nullopt;
 }
 
+}
+
+std::optional<std::string> CSystemDirectoryPicker::PickDirectory(const std::string& InitialDirectory)
+{
+	return PickPath(InitialDirectory, true);
+}
+
+std::optional<std::string> CSystemDirectoryPicker::PickDatabaseFile(const std::string& InitialPath)
+{
+	return PickPath(InitialPath, false);
+}
+
 #else
+#include "TUI/Utils/ApplicationPaths.h"
+#include <windows.h>
+#include <commdlg.h>
+
+std::optional<std::string> CSystemDirectoryPicker::PickDatabaseFile(const std::string& InitialPath)
+{
+	std::error_code Error;
+	auto Directory = ApplicationPaths::FromUtf8(InitialPath);
+	if (!std::filesystem::is_directory(Directory, Error)) Directory = Directory.parent_path();
+
+	std::vector<wchar_t> FileName(32768);
+	OPENFILENAMEW Dialog{};
+	Dialog.lStructSize = sizeof(Dialog);
+	Dialog.lpstrFilter = L"SQLite databases (*.db, *.sqlite, *.sqlite3)\0*.db;*.sqlite;*.sqlite3\0All Files\0*.*\0";
+	Dialog.nFilterIndex = 1;
+	Dialog.lpstrFile = FileName.data();
+	Dialog.nMaxFile = static_cast<DWORD>(FileName.size());
+	Dialog.lpstrInitialDir = Directory.empty() ? nullptr : Directory.c_str();
+	Dialog.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+	if (!GetOpenFileNameW(&Dialog)) return std::nullopt;
+	return ApplicationPaths::ToUtf8(FileName.data());
+}
+
 // The editable path field remains available on Windows without external picker tools.
 std::optional<std::string> CSystemDirectoryPicker::PickDirectory(const std::string&)
 {

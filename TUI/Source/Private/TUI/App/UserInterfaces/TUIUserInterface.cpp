@@ -242,6 +242,7 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 		Workspace->Refresh();
 		bWorkspaceLoaded = true;
 		ActiveScreen = OverviewScreen;
+		ContextRef.Application.Save();
 	};
 
 	Workspace->OnNewConnectionRequested = [&] { NewConnectionFlow.Start(); };
