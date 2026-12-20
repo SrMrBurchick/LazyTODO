@@ -1,4 +1,4 @@
-#include "TUI/Serialization/JSONSerializer.h"
+#include "TUI/Serialization/JSONConfigSerializer.h"
 #include "Core/System/Config.h"
 #include "nlohmann/json.hpp"
 #include <fstream>
@@ -12,7 +12,7 @@
 
 using namespace nlohmann;
 
-CJSONSerializer::CJSONSerializer(std::filesystem::path Path) : ConfigPath(std::move(Path)) {}
+CJSONConfigSerializer::CJSONConfigSerializer(std::filesystem::path Path) : ConfigPath(std::move(Path)) {}
 
 static void WriteConfig(const std::filesystem::path& Path, const json& Content, bool NewFile)
 {
@@ -157,7 +157,7 @@ static json SerializeDatabaseConnectionParams(const SDatabaseConnectionParams& P
 	return Object;
 }
 
-void CJSONSerializer::Serialize(const CConfig& Config)
+void CJSONConfigSerializer::Serialize(const CConfig& Config)
 {
 	json NewConfig = json::object();
 	NewConfig[NConfigFields::CONNECTIONS_FIELD] = json::array();
@@ -189,7 +189,7 @@ void CJSONSerializer::Serialize(const CConfig& Config)
 	WriteConfig(ConfigPath, NewConfig, !std::filesystem::exists(ConfigPath));
 }
 
-void CJSONSerializer::Deserialize(CConfig& Config)
+void CJSONConfigSerializer::Deserialize(CConfig& Config)
 {
 	Config.LastActiveConnection = {
 		.Connection = {.Type = EConnectionType::Remote, .Params = SRemoteParams{}},

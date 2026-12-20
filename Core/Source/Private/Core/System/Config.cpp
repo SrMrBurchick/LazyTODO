@@ -1,7 +1,7 @@
 #include "Core/System/Config.h"
 #include <algorithm>
 
-TResult<void> CConfig::Initialize(ISerializer* NewSerrializer)
+TResult<void> CConfig::Initialize(CConfigSerializer* NewSerrializer)
 {
 	Serrializer.reset(NewSerrializer);
 	return {};
@@ -55,7 +55,7 @@ TResult<void> CConfig::AddNewConnection(const SConnection& Connection)
 	}
 
 	Connections.push_back(Connection);
-	
+
 	return {};
 }
 
@@ -67,7 +67,7 @@ TResult<void> CConfig::SetConnections(const std::vector<SConnection>& NewConnect
 	}
 
 	Connections = NewConnections;
-	
+
 	return {};
 }
 

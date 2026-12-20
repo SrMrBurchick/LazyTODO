@@ -5,7 +5,7 @@
 #include <functional>
 #include "Core/System/Connection/Types.h"
 #include "Core/System/Error.h"
-#include "Core/System/Serialization/Serializer.h"
+#include "Core/System/Serialization/ConfigSerializer.h"
 
 namespace NConfigFields {
 	inline constexpr const char* CONNECTIONS_FIELD = "Connections";
@@ -25,7 +25,7 @@ namespace NConfigFields {
 
 class CConfig {
 public:
-	TResult<void> Initialize(ISerializer* NewSerrializer);
+	TResult<void> Initialize(CConfigSerializer* NewSerrializer);
 
 	TResult<void> Save();
 	TResult<void> Load();
@@ -43,5 +43,5 @@ public:
 
 private:
 	std::vector<SConnection> Connections;
-	std::unique_ptr<ISerializer> Serrializer;
+	std::unique_ptr<CConfigSerializer> Serrializer;
 };
