@@ -2,10 +2,10 @@
 
 class CConfig;
 
-class ISerrializer {
+class ISerializer {
 public:
-	virtual ~ISerrializer() = default;
+	virtual ~ISerializer() = default;
 
-	virtual void Serrialize(const CConfig& Config) = 0;
-	virtual void Deserrialize(CConfig& Config) = 0;
+	virtual void Serialize(const CConfig& Config) = 0;
+	virtual void Deserialize(CConfig& Config) = 0;
 };

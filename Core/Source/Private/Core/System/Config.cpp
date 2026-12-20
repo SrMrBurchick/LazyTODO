@@ -1,7 +1,7 @@
 #include "Core/System/Config.h"
 #include <algorithm>
 
-TResult<void> CConfig::Initialize(ISerrializer* NewSerrializer)
+TResult<void> CConfig::Initialize(ISerializer* NewSerrializer)
 {
 	Serrializer.reset(NewSerrializer);
 	return {};
@@ -16,7 +16,7 @@ TResult<void> CConfig::Save()
 		});
 	}
 
-	Serrializer->Serrialize(*this);
+	Serrializer->Serialize(*this);
 
 	return {};
 }
@@ -30,7 +30,7 @@ TResult<void> CConfig::Load()
 		});
 	}
 
-	Serrializer->Deserrialize(*this);
+	Serrializer->Deserialize(*this);
 
 	return {};
 }

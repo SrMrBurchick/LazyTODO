@@ -4,7 +4,7 @@
 #include "TUI/App/UserInterface/CLIUserInterface.h"
 #include "TUI/App/UserInterface/TUIUserInterface.h"
 #include "TUI/Database/SQLiteDatabase.h"
-#include "TUI/Serrialization/JSONSerrializer.h"
+#include "TUI/Serialization/JSONSerializer.h"
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
 #include "Core/UI/ViewModel/Components/SavingComponentViewModel.h"
 
@@ -26,7 +26,7 @@ TResult<void> CTUIApplication::InitializePlatform()
 	const auto LogPath = ApplicationPaths::ToUtf8(ApplicationPaths::GetLogsDirectory() / "LazyTODO.log");
 	Logger::SetLogType(ELogType::File, LogPath.c_str());
 	DatabaseManager.RegisterDatabaseType<CSQLiteDatabase>();
-	if (!Config.Initialize(new CJSONSerrializer(ApplicationPaths::GetConfigPath()))) {
+	if (!Config.Initialize(new CJSONSerializer(ApplicationPaths::GetConfigPath()))) {
 		return TError(SError{
 			.Code = EErrorCode::ConfigError,
 			.Message = "Failed to initialize config"

@@ -15,9 +15,9 @@ public:
 	TResult<void> Initialize();
 
 	/** Workspace Interface */
-    TResult<void> AddProject(CProject& Project);
-    TResult<void> AddTask(CTask& Task);
-    TResult<void> AddSubTask(CSubTask& SubTask);
+	TResult<void> AddProject(CProject& Project);
+	TResult<void> AddTask(CTask& Task);
+	TResult<void> AddSubTask(CSubTask& SubTask);
 	TResult<void> AddEntity(CEntity* Entity);
 	TResult<void> Delete(const SEntityRef& Ref);
 	TResult<void> MoveTask(const int TaskId, const int ProjectId);
@@ -25,6 +25,10 @@ public:
 
 	TResult<void> LoadActiveConnectionWorkspace();
 	TResult<void> CheckHealth();
+
+	TResult<void> ExportWorkspace(const char* Path);
+	TResult<void> ExportEntity(const SEntityRef& Ref, const char* Path);
+
 	/** ~Workspace Interface */
 
 	/** Connection Interface */

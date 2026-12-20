@@ -25,7 +25,7 @@ namespace NConfigFields {
 
 class CConfig {
 public:
-	TResult<void> Initialize(ISerrializer* NewSerrializer);
+	TResult<void> Initialize(ISerializer* NewSerrializer);
 
 	TResult<void> Save();
 	TResult<void> Load();
@@ -43,5 +43,5 @@ public:
 
 private:
 	std::vector<SConnection> Connections;
-	std::unique_ptr<ISerrializer> Serrializer;
+	std::unique_ptr<ISerializer> Serrializer;
 };

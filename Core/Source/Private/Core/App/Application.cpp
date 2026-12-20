@@ -313,3 +313,13 @@ TResult<void> CApplication::CheckHealth()
 	SavingComponent.SearchForDirtyEntities(Workspace);
 	return {};
 }
+
+TResult<void> CApplication::ExportWorkspace(const char *Path)
+{
+	return {};
+}
+
+TResult<void> CApplication::ExportEntity(const SEntityRef &Ref, const char *Path)
+{
+	return {};
+}

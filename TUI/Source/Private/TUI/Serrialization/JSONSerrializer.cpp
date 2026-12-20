@@ -1,4 +1,4 @@
-#include "TUI/Serrialization/JSONSerrializer.h"
+#include "TUI/Serialization/JSONSerializer.h"
 #include "Core/System/Config.h"
 #include "nlohmann/json.hpp"
 #include <fstream>
@@ -12,7 +12,7 @@
 
 using namespace nlohmann;
 
-CJSONSerrializer::CJSONSerrializer(std::filesystem::path Path) : ConfigPath(std::move(Path)) {}
+CJSONSerializer::CJSONSerializer(std::filesystem::path Path) : ConfigPath(std::move(Path)) {}
 
 static void WriteConfig(const std::filesystem::path& Path, const json& Content, bool NewFile)
 {
@@ -157,7 +157,7 @@ static json SerializeDatabaseConnectionParams(const SDatabaseConnectionParams& P
 	return Object;
 }
 
-void CJSONSerrializer::Serrialize(const CConfig& Config)
+void CJSONSerializer::Serialize(const CConfig& Config)
 {
 	json NewConfig = json::object();
 	NewConfig[NConfigFields::CONNECTIONS_FIELD] = json::array();
@@ -189,7 +189,7 @@ void CJSONSerrializer::Serrialize(const CConfig& Config)
 	WriteConfig(ConfigPath, NewConfig, !std::filesystem::exists(ConfigPath));
 }
 
-void CJSONSerrializer::Deserrialize(CConfig& Config)
+void CJSONSerializer::Deserialize(CConfig& Config)
 {
 	Config.LastActiveConnection = {
 		.Connection = {.Type = EConnectionType::Remote, .Params = SRemoteParams{}},
@@ -202,7 +202,7 @@ void CJSONSerrializer::Deserrialize(CConfig& Config)
 	const auto Legacy = std::filesystem::current_path() / "LazyTODO.conf.json";
 	const bool Migrate = NewFile && std::filesystem::exists(Legacy);
 	if (NewFile && !Migrate) {
-		Serrialize(Config);
+		Serialize(Config);
 		return;
 	}
 	std::ifstream File(Migrate ? Legacy : ConfigPath);

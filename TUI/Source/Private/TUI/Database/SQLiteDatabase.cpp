@@ -14,7 +14,7 @@ TResult<void> CSQLiteDatabase::InitializeSchema()
 {
 	char* ErrorMessage = nullptr;
 
-	const auto& TablesSchema = SQL::Scripts::Sqlite::Definitions::Tables;
+	const auto& TablesSchema = SQL::Scripts::Sqlite::Definitions::Schema;
 	if (sqlite3_exec(Connection, TablesSchema.data(), nullptr, nullptr, &ErrorMessage) != SQLITE_OK) {
 		std::string Error = ErrorMessage ? ErrorMessage : sqlite3_errmsg(Connection);
 		if (ErrorMessage) {
