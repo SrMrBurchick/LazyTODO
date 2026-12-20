@@ -44,6 +44,7 @@ protected:
 	TResult<std::shared_ptr<CSubTask>> FindSubTask(int Id);
 	TResult<std::shared_ptr<CProject>> FindProject(int Id);
 
+	friend class CApplication;
 public:
 	std::vector<std::shared_ptr<CProject>> Projects;
 	std::vector<std::shared_ptr<CTask>> StandaloneTasks;

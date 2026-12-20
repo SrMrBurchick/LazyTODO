@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <optional>
 #include "TUI/UI/Screens/Workspace/Panels/WorkspaceBottomPanel.h"
 #include "TUI/UI/Screens/Workspace/Panels/WorkspaceTopPanel.h"
 #include "ftxui/component/component_base.hpp"
@@ -24,6 +25,8 @@ class CWorkspaceScreen : public ftxui::ComponentBase {
 public:
 	CWorkspaceScreen();
 	std::function<void()> OnNewConnectionRequested;
+	std::function<void(std::optional<int>)> OnExportProjectsRequested;
+	std::function<void()> OnImportProjectsRequested;
 	std::function<void(const SWorkspaceEntityContext&)> OnDeleteRequested;
 	std::function<void()> OnCreateEntityRequested;
 	std::function<void(const SWorkspaceNavigationContext&)> OnContextCreateEntityRequested;

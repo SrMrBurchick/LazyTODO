@@ -1,5 +1,5 @@
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
-#include "Core/Domain/Workpace.h"
+#include "Core/Domain/Workspace.h"
 #include <algorithm>
 
 CWorkspaceViewModel::~CWorkspaceViewModel()

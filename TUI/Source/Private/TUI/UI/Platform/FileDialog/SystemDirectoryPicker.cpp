@@ -5,6 +5,11 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+namespace {
+enum class EPicker { Directory, Database, OpenJson, SaveJson };
+}
+
 #ifndef _WIN32
 #include <fcntl.h>
 #include <spawn.h>
@@ -76,8 +81,11 @@ std::optional<std::string> RunPicker(std::vector<std::string> Arguments, bool& b
 	return Path;
 }
 
-std::optional<std::string> PickPath(const std::string& InitialDirectory, bool bDirectory)
+std::optional<std::string> PickPath(const std::string& InitialDirectory, EPicker Mode)
 {
+	const bool bDirectory = Mode == EPicker::Directory;
+	const bool bSave = Mode == EPicker::SaveJson;
+	const bool bJson = bSave || Mode == EPicker::OpenJson;
 	const auto* Display = std::getenv("DISPLAY");
 	const auto* Wayland = std::getenv("WAYLAND_DISPLAY");
 	if ((!Display || !*Display) && (!Wayland || !*Wayland)) {
@@ -98,22 +106,33 @@ std::optional<std::string> PickPath(const std::string& InitialDirectory, bool bD
 		if (std::filesystem::is_directory(Parent, Error)) StartPath = std::move(Parent);
 	}
 
+	if (bSave) {
+		const std::filesystem::path Initial(InitialDirectory);
+		if (StartPath.empty()) StartPath = std::filesystem::current_path(Error);
+		StartPath /= Initial.filename().empty() || std::filesystem::is_directory(Initial, Error)
+			? "LazyTODO.json" : Initial.filename();
+	}
+
 	for (const std::string_view Tool : {"zenity", "kdialog", "yad"}) {
 		std::vector<std::string> Arguments{std::string(Tool)};
 		if (Tool == "kdialog") {
-			Arguments.emplace_back(bDirectory ? "--getexistingdirectory" : "--getopenfilename");
+			Arguments.emplace_back(bDirectory ? "--getexistingdirectory" :
+				bSave ? "--getsavefilename" : "--getopenfilename");
 			Arguments.push_back(StartPath.empty() ? "." : StartPath.string());
-			if (!bDirectory) Arguments.emplace_back("SQLite databases (*.db *.sqlite *.sqlite3);;All Files (*)");
+			if (bJson) Arguments.emplace_back("JSON files (*.json);;All Files (*)");
+			else if (!bDirectory) Arguments.emplace_back("SQLite databases (*.db *.sqlite *.sqlite3);;All Files (*)");
 		} else {
 			Arguments.emplace_back(Tool == "zenity" ? "--file-selection" : "--file");
 			if (bDirectory) {
 				Arguments.emplace_back("--directory");
 			} else {
-				Arguments.emplace_back("--file-filter=SQLite databases | *.db *.sqlite *.sqlite3");
+				if (bSave) Arguments.emplace_back("--save");
+				Arguments.emplace_back(bJson ? "--file-filter=JSON files | *.json"
+					: "--file-filter=SQLite databases | *.db *.sqlite *.sqlite3");
 				Arguments.emplace_back("--file-filter=All Files | *");
 			}
 			if (!StartPath.empty()) {
-				Arguments.push_back("--filename=" + (StartPath / "").string());
+				Arguments.push_back("--filename=" + (bSave ? StartPath : StartPath / "").string());
 			}
 		}
 
@@ -121,6 +140,7 @@ std::optional<std::string> PickPath(const std::string& InitialDirectory, bool bD
 		auto Path = RunPicker(std::move(Arguments), bStarted);
 		if (bStarted) {
 			if (!Path || Path->empty()) return std::nullopt;
+			if (bSave) return Path;
 			const bool bValid = bDirectory ? std::filesystem::is_directory(*Path, Error)
 										  : std::filesystem::is_regular_file(*Path, Error);
 			return bValid ? Path : std::nullopt;
@@ -131,43 +151,69 @@ std::optional<std::string> PickPath(const std::string& InitialDirectory, bool bD
 
 }
 
-std::optional<std::string> CSystemDirectoryPicker::PickDirectory(const std::string& InitialDirectory)
-{
-	return PickPath(InitialDirectory, true);
-}
-
-std::optional<std::string> CSystemDirectoryPicker::PickDatabaseFile(const std::string& InitialPath)
-{
-	return PickPath(InitialPath, false);
-}
-
 #else
 #include "TUI/Utils/ApplicationPaths.h"
 #include <windows.h>
 #include <commdlg.h>
 
-std::optional<std::string> CSystemDirectoryPicker::PickDatabaseFile(const std::string& InitialPath)
+namespace {
+std::optional<std::string> PickPath(const std::string& InitialPath, EPicker Mode)
 {
+	const bool bSave = Mode == EPicker::SaveJson;
 	std::error_code Error;
 	auto Directory = ApplicationPaths::FromUtf8(InitialPath);
-	if (!std::filesystem::is_directory(Directory, Error)) Directory = Directory.parent_path();
+	std::wstring Suggestion = L"LazyTODO.json";
+	if (!std::filesystem::is_directory(Directory, Error)) {
+		if (Directory.has_filename()) Suggestion = Directory.filename().wstring();
+		Directory = Directory.parent_path();
+	}
 
 	std::vector<wchar_t> FileName(32768);
+	if (bSave && Suggestion.size() < FileName.size()) Suggestion.copy(FileName.data(), Suggestion.size());
 	OPENFILENAMEW Dialog{};
 	Dialog.lStructSize = sizeof(Dialog);
-	Dialog.lpstrFilter = L"SQLite databases (*.db, *.sqlite, *.sqlite3)\0*.db;*.sqlite;*.sqlite3\0All Files\0*.*\0";
+	Dialog.lpstrFilter = Mode == EPicker::Database
+		? L"SQLite databases (*.db, *.sqlite, *.sqlite3)\0*.db;*.sqlite;*.sqlite3\0All Files\0*.*\0"
+		: L"JSON files (*.json)\0*.json\0All Files\0*.*\0";
 	Dialog.nFilterIndex = 1;
 	Dialog.lpstrFile = FileName.data();
 	Dialog.nMaxFile = static_cast<DWORD>(FileName.size());
 	Dialog.lpstrInitialDir = Directory.empty() ? nullptr : Directory.c_str();
-	Dialog.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
-	if (!GetOpenFileNameW(&Dialog)) return std::nullopt;
+	Dialog.Flags = OFN_EXPLORER | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_NOTESTFILECREATE;
+	if (bSave) {
+		Dialog.lpstrDefExt = L"json";
+		if (!GetSaveFileNameW(&Dialog)) return std::nullopt;
+	} else {
+		Dialog.Flags |= OFN_FILEMUSTEXIST;
+		if (!GetOpenFileNameW(&Dialog)) return std::nullopt;
+	}
 	return ApplicationPaths::ToUtf8(FileName.data());
 }
 
-// The editable path field remains available on Windows without external picker tools.
-std::optional<std::string> CSystemDirectoryPicker::PickDirectory(const std::string&)
-{
- return std::nullopt;
 }
 #endif
+
+// The editable path field remains available on Windows without external picker tools.
+std::optional<std::string> CSystemDirectoryPicker::PickDirectory(const std::string& InitialDirectory)
+{
+#ifdef _WIN32
+	return std::nullopt;
+#else
+	return PickPath(InitialDirectory, EPicker::Directory);
+#endif
+}
+
+std::optional<std::string> CSystemDirectoryPicker::PickDatabaseFile(const std::string& InitialPath)
+{
+	return PickPath(InitialPath, EPicker::Database);
+}
+
+std::optional<std::string> CSystemDirectoryPicker::PickJsonFile(const std::string& InitialPath)
+{
+	return PickPath(InitialPath, EPicker::OpenJson);
+}
+
+std::optional<std::string> CSystemDirectoryPicker::SaveJsonFile(const std::string& InitialPath)
+{
+	return PickPath(InitialPath, EPicker::SaveJson);
+}

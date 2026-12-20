@@ -316,10 +316,51 @@ TResult<void> CApplication::CheckHealth()
 
 TResult<void> CApplication::ExportWorkspace(const char *Path)
 {
-	return {};
+	if (!WorkspaceSerializer) {
+		return TError(SError {
+			.Code = EErrorCode::InvalidData,
+			.Message = "Workspace serializer not initialized"
+		});
+	}
+
+	return WorkspaceSerializer->Serialize(Workspace, Path);
 }
 
-TResult<void> CApplication::ExportEntity(const SEntityRef &Ref, const char *Path)
+TResult<void> CApplication::ExportWorkspaceProjects(const char *Path, std::vector<int> Projects)
 {
-	return {};
+	if (!WorkspaceSerializer) {
+		return TError(SError {
+			.Code = EErrorCode::InvalidData,
+			.Message = "Workspace serializer not initialized"
+		});
+	}
+
+	CWorkspace WorkspaceToExport;
+	for (auto ProjectId : Projects) {
+		auto ProjectResult = Workspace.FindProject(ProjectId);
+		if (ProjectResult) {
+			WorkspaceToExport.Projects.push_back(ProjectResult.value());
+		} else {
+			return TError(SError {
+				.Code = EErrorCode::InvalidData,
+				.Message = "Invalid project"
+			});
+		}
+	}
+
+	return WorkspaceSerializer->Serialize(WorkspaceToExport, Path);
+}
+
+TResult<void> CApplication::ExportEntity(const SEntityRef &Ref, const char *Path) { return {}; }
+
+TResult<void> CApplication::ImportWorkspace(CWorkspace& ImportedWorkspace, const char* Path)
+{
+	if (!WorkspaceSerializer) {
+		return TError(SError {
+			.Code = EErrorCode::InvalidData,
+			.Message = "Workspace serializer not initialized"
+		});
+	}
+
+	return WorkspaceSerializer->Deserialize(ImportedWorkspace, Path);
 }

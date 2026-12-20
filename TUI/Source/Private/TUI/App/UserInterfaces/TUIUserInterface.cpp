@@ -4,6 +4,8 @@
 #include "TUI/UI/Components/Controls/ComboBoxView.h"
 #include "TUI/UI/Components/Controls/TextInputView.h"
 #include "TUI/UI/PopUps/Views/ConfirmPopUpView.h"
+#include "TUI/UI/PopUps/Views/ExportProjectsPopUpView.h"
+#include "TUI/UI/PopUps/Views/ImportProjectsPopUpView.h"
 #include "TUI/UI/PopUps/Views/SaveChangesPopUpView.h"
 #include "TUI/UI/PopUps/Views/CreateEntityPopUpView.h"
 #include "TUI/UI/PopUps/Views/DeleteEntityPopUpView.h"
@@ -25,6 +27,7 @@
 #include <algorithm>
 #include <format>
 #include <type_traits>
+#include <utility>
 
 namespace {
 
@@ -246,6 +249,79 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 	};
 
 	Workspace->OnNewConnectionRequested = [&] { NewConnectionFlow.Start(); };
+	Workspace->OnExportProjectsRequested = [&PopUp, &ContextRef, &NotificationViewPtr](std::optional<int> SelectedProjectId) {
+		if (PopUp->IsOpen()) return;
+		auto Dialog = std::make_shared<CExportProjectsPopUpView>(ContextRef.WorkspaceViewModel, SelectedProjectId);
+		Dialog->OnExportRequested = [&](std::string DestinationPath, std::vector<int> SelectedProjectIds) {
+			auto Result = ContextRef.Application.ExportWorkspaceProjects(DestinationPath.c_str(), SelectedProjectIds);
+			if (!Result) {
+				NotificationViewPtr->ShowError("Export", Result.error().Message);
+			} else {
+				NotificationViewPtr->ShowSuccess("Export", std::format("Exported successfuly to file {}", DestinationPath));
+			}
+		};
+		PopUp->Open(std::move(Dialog));
+	};
+	Workspace->OnImportProjectsRequested = [&PopUp, &ContextRef, &NotificationViewPtr] {
+		if (PopUp->IsOpen()) return;
+		auto ImportedWorkspace = std::make_shared<CWorkspace>();
+		auto Dialog = std::make_shared<CImportProjectsPopUpView>();
+		Dialog->OnImportPreviewRequested = [ImportedWorkspace, &ContextRef, NotificationViewPtr](std::string SourcePath) -> std::optional<SImportProjectsPreview> {
+			ImportedWorkspace->Clear();
+			auto Result = ContextRef.Application.ImportWorkspace(*ImportedWorkspace, SourcePath.c_str());
+			if (!Result) {
+				NotificationViewPtr->ShowError("Import", std::format("Failed to import: {}", Result.error().Message));
+				return std::nullopt;
+			}
+
+			SImportProjectsPreview Preview;
+			Preview.ProjectTitles.reserve(ImportedWorkspace->Projects.size());
+			for (const auto& Project : ImportedWorkspace->Projects) {
+				Preview.ProjectTitles.push_back(Project->Name);
+				Preview.TaskCount += Project->Tasks.size();
+				for (const auto& Task : Project->Tasks) {
+					Preview.SubTaskCount += Task->SubTasks.size();
+				}
+			}
+			return Preview;
+		};
+		Dialog->OnImportConfirmed = [ImportedWorkspace, &ContextRef, NotificationViewPtr](
+			std::string, std::vector<std::size_t> SelectedProjectIndices) {
+			for (const auto Index : SelectedProjectIndices) {
+				if (Index >= ImportedWorkspace->Projects.size()) {
+					NotificationViewPtr->ShowError("Import", "Invalid project selection.");
+					return;
+				}
+				const auto& Project = ImportedWorkspace->Projects[Index];
+				// Core copies each parent on insertion. Add its children separately with the assigned IDs.
+				auto Tasks = std::exchange(Project->Tasks, {});
+				auto Result = ContextRef.Application.AddProject(*Project);
+				if (!Result) {
+					NotificationViewPtr->ShowError("Import", Result.error().Message);
+					return;
+				}
+
+				for (const auto& Task : Tasks) {
+					Task->SetNewProjectId(Project->Id);
+					auto SubTasks = std::exchange(Task->SubTasks, {});
+					Result = ContextRef.Application.AddTask(*Task);
+					if (!Result) {
+						NotificationViewPtr->ShowError("Import", Result.error().Message);
+						return;
+					}
+					for (const auto& SubTask : SubTasks) {
+						SubTask->SetNewParentTaskId(Task->Id);
+						Result = ContextRef.Application.AddSubTask(*SubTask);
+						if (!Result) {
+							NotificationViewPtr->ShowError("Import", Result.error().Message);
+							return;
+						}
+					}
+				}
+			}
+		};
+		PopUp->Open(std::move(Dialog));
+	};
 	Workspace->OnMoveRequested = [this, &PopUp, &NotificationViewPtr](SMoveEntityInfo Info) {
 		if (PopUp->IsOpen()) return;
 		const auto Target = Info.Target;

@@ -3,7 +3,7 @@
 #include <vector>
 #include <memory>
 #include "Core/UI/ViewModel/Base/ViewModel.h"
-#include "Core/Domain/Workpace.h"
+#include "Core/Domain/Workspace.h"
 #include "Core/UI/ViewModel/Base/ViewModelProperty.h"
 #include "Core/UI/ViewModel/Domain/ProjectViewModel.h"
 #include "Core/UI/ViewModel/Domain/TaskViewModel.h"

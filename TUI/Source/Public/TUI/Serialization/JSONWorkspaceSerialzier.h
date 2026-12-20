@@ -1,6 +1,9 @@
 #pragma once
 #include <filesystem>
+#include <vector>
 #include "Core/System/Serialization/WorkspaceSerializer.h"
+#include "Core/Domain/Base/Entity.h"
+#include <memory>
 
 class CJSONWorkspaceSerializer : public CWorkspaceSerializer {
 public:

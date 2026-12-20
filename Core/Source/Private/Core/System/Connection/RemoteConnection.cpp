@@ -1,5 +1,5 @@
 #include "Core/System/Connection/RemoteConnection.h"
-#include "Core/Domain/Workpace.h"
+#include "Core/Domain/Workspace.h"
 
 CRemoteConnection::CRemoteConnection(const SConnection& Connection)
 	: IConnection(Connection, EConnectionType::Remote)

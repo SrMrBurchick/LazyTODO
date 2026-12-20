@@ -1,5 +1,5 @@
 #include "TUI/Serialization/JSONWorkspaceSerialzier.h"
-#include "Core/Domain/Workpace.h"
+#include "Core/Domain/Workspace.h"
 #include "TUI/Utils/ApplicationPaths.h"
 #include "nlohmann/json.hpp"
 #include <algorithm>
@@ -94,39 +94,39 @@ TResult<void> DeserializeEntity(const json& Object, CEntity& Entity, std::initia
 	return {};
 }
 
-TResult<std::shared_ptr<CSubTask>> DeserializeSubTask(const json& Object)
+TResult<CSubTask> DeserializeSubTask(const json& Object)
 {
-	auto SubTask = std::make_shared<CSubTask>();
-	auto Result = DeserializeEntity(Object, *SubTask, {"title", "description", "priority", "state"});
+	auto SubTask = CSubTask();
+	auto Result = DeserializeEntity(Object, SubTask, {"title", "description", "priority", "state"});
 	if (!Result) return TError(Result.error());
 	return SubTask;
 }
 
-TResult<std::shared_ptr<CTask>> DeserializeTask(const json& Object)
+TResult<CTask> DeserializeTask(const json& Object)
 {
-	auto Task = std::make_shared<CTask>();
-	auto Result = DeserializeEntity(Object, *Task, {"title", "description", "priority", "state", "subTasks"});
+	auto Task = CTask();
+	auto Result = DeserializeEntity(Object, Task, {"title", "description", "priority", "state", "subTasks"});
 	if (!Result) return TError(Result.error());
 	if (Object.contains("subTasks")) {
 		for (const auto& Item : Object.at("subTasks")) {
 			auto SubTask = DeserializeSubTask(Item);
 			if (!SubTask) return TError(SubTask.error());
-			Task->SubTasks.push_back(std::move(*SubTask));
+			Task.AddSubTask(SubTask.value());
 		}
 	}
 	return Task;
 }
 
-TResult<std::shared_ptr<CProject>> DeserializeProject(const json& Object)
+TResult<CProject> DeserializeProject(const json& Object)
 {
-	auto Project = std::make_shared<CProject>();
-	auto Result = DeserializeEntity(Object, *Project, {"title", "description", "priority", "tasks"});
+	auto Project = CProject();
+	auto Result = DeserializeEntity(Object, Project, {"title", "description", "priority", "tasks"});
 	if (!Result) return TError(Result.error());
 	if (Object.contains("tasks")) {
 		for (const auto& Item : Object.at("tasks")) {
 			auto Task = DeserializeTask(Item);
 			if (!Task) return TError(Task.error());
-			Project->Tasks.push_back(std::move(*Task));
+			Project.AddTask(std::move(*Task));
 		}
 	}
 	return Project;
@@ -181,7 +181,10 @@ TResult<void> CJSONWorkspaceSerializer::Deserialize(CWorkspace& Workspace, const
 		for (const auto& Item : Document.at("projects")) {
 			auto Project = DeserializeProject(Item);
 			if (!Project) return TError(Project.error());
-			Projects.push_back(std::move(*Project));
+			auto Reuslt = Workspace.AddProject(std::move(*Project));
+			if (!Result) {
+				return Result;
+			}
 		}
 	} catch (const json::exception& Error) {
 		return InvalidData(Error.what());
@@ -189,10 +192,5 @@ TResult<void> CJSONWorkspaceSerializer::Deserialize(CWorkspace& Workspace, const
 		return TError(SError{EErrorCode::Unknown, Error.what()});
 	}
 
-	// Match LoadProjects' append behavior without rejecting repeated unassigned IDs.
-	Workspace.Projects.insert(Workspace.Projects.end(), Projects.begin(), Projects.end());
-	for (const auto& Project : Projects) {
-		if (Workspace.OnProjectAdded) Workspace.OnProjectAdded(Project);
-	}
 	return {};
 }

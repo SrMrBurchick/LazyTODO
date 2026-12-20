@@ -1,6 +1,6 @@
 #include "Core/System/Connection/LocalConnection.h"
 #include <format>
-#include "Core/Domain/Workpace.h"
+#include "Core/Domain/Workspace.h"
 #include "Core/System/Database/DatabaseManager.h"
 
 CLocalConnection::CLocalConnection(const SConnection& Connection, CDatabaseManager* Manager)

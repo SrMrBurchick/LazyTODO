@@ -7,7 +7,7 @@
 #include "TUI/Serialization/JSONConfigSerializer.h"
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
 #include "Core/UI/ViewModel/Components/SavingComponentViewModel.h"
-
+#include "TUI/Serialization/JSONWorkspaceSerialzier.h"
 
 CTUIApplication::CTUIApplication()
 {
@@ -32,6 +32,8 @@ TResult<void> CTUIApplication::InitializePlatform()
 			.Message = "Failed to initialize config"
 		});
 	}
+
+	WorkspaceSerializer = std::make_shared<CJSONWorkspaceSerializer>();
 
 	return {};
 }

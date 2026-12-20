@@ -145,6 +145,20 @@ bool CWorkspaceScreen::OnEvent(ftxui::Event Input)
 		OnNewConnectionRequested();
 		return true;
 	}
+	if (Input == Event::CtrlE && OnExportProjectsRequested) {
+		std::optional<int> ProjectId;
+		if (const auto* Item = Content->GetSelectedItem()) {
+			if (const auto* Project = std::get_if<std::weak_ptr<CProjectViewModel>>(&Item->ViewModel)) {
+				ProjectId = GetModelId(Project->lock());
+			}
+		}
+		OnExportProjectsRequested(ProjectId);
+		return true;
+	}
+	if (Input == Event::CtrlO && OnImportProjectsRequested) {
+		OnImportProjectsRequested();
+		return true;
+	}
 	if (Input == Event::CtrlN && OnCreateEntityRequested) {
 		OnCreateEntityRequested();
 		return true;

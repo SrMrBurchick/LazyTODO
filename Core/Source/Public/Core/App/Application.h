@@ -1,11 +1,12 @@
 #pragma once
 
-#include "Core/Domain/Workpace.h"
+#include "Core/Domain/Workspace.h"
 #include "Core/System/Connection/ConnectionsManager.h"
 #include "Core/System/Config.h"
 #include "Core/System/Error.h"
 #include "Core/System/Database/DatabaseManager.h"
 #include "Core/Components/SavingComponent.h"
+#include "Core/System/Serialization/WorkspaceSerializer.h"
 
 class CApplication {
 public:
@@ -27,7 +28,9 @@ public:
 	TResult<void> CheckHealth();
 
 	TResult<void> ExportWorkspace(const char* Path);
+	TResult<void> ExportWorkspaceProjects(const char* Path, std::vector<int> Projects);
 	TResult<void> ExportEntity(const SEntityRef& Ref, const char* Path);
+	TResult<void> ImportWorkspace(CWorkspace& Workspace, const char* Path);
 
 	/** ~Workspace Interface */
 
@@ -47,4 +50,5 @@ protected:
 	CDatabaseManager DatabaseManager;
 	CConfig Config;
 	CSavingComponent SavingComponent;
+	std::shared_ptr<CWorkspaceSerializer> WorkspaceSerializer;
 };
