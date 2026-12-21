@@ -1,10 +1,10 @@
 #pragma once
 
-
 enum class EEntityType {
 	Project = 0,
 	Task,
 	SubTask,
+	Scheduled,
 	Unknown
 };
 

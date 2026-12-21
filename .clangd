@@ -1,2 +1,2 @@
 CompileFlags:
-  CompilationDatabase: ./TUI/debug
+  CompilationDatabase: ./TUI/build/Debug
