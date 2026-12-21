@@ -487,6 +487,12 @@ TResult<int64_t> CSQLiteDatabase::Add(const CEntity& InEntity)
 		SQLITE_TRANSIENT
 	);
 
+	sqlite3_bind_int64(
+		Statement,
+		sqlite3_bind_parameter_index(Statement, ":priority"),
+		(int)InEntity.Priority
+	);
+
 	switch (InEntity.GetType()) {
 		case EEntityType::Task:
 			sqlite3_bind_int64(

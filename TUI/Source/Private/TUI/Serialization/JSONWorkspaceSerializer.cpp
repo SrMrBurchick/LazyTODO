@@ -94,39 +94,39 @@ TResult<void> DeserializeEntity(const json& Object, CEntity& Entity, std::initia
 	return {};
 }
 
-TResult<CSubTask> DeserializeSubTask(const json& Object)
+TResult<std::shared_ptr<CSubTask>> DeserializeSubTask(const json& Object)
 {
-	auto SubTask = CSubTask();
-	auto Result = DeserializeEntity(Object, SubTask, {"title", "description", "priority", "state"});
+	auto SubTask = std::make_shared<CSubTask>();
+	auto Result = DeserializeEntity(Object, *SubTask, {"title", "description", "priority", "state"});
 	if (!Result) return TError(Result.error());
 	return SubTask;
 }
 
-TResult<CTask> DeserializeTask(const json& Object)
+TResult<std::shared_ptr<CTask>> DeserializeTask(const json& Object)
 {
-	auto Task = CTask();
-	auto Result = DeserializeEntity(Object, Task, {"title", "description", "priority", "state", "subTasks"});
+	auto Task = std::make_shared<CTask>();
+	auto Result = DeserializeEntity(Object, *Task, {"title", "description", "priority", "state", "subTasks"});
 	if (!Result) return TError(Result.error());
 	if (Object.contains("subTasks")) {
 		for (const auto& Item : Object.at("subTasks")) {
 			auto SubTask = DeserializeSubTask(Item);
 			if (!SubTask) return TError(SubTask.error());
-			Task.AddSubTask(SubTask.value());
+			Task->SubTasks.push_back(std::move(*SubTask));
 		}
 	}
 	return Task;
 }
 
-TResult<CProject> DeserializeProject(const json& Object)
+TResult<std::shared_ptr<CProject>> DeserializeProject(const json& Object)
 {
-	auto Project = CProject();
-	auto Result = DeserializeEntity(Object, Project, {"title", "description", "priority", "tasks"});
+	auto Project = std::make_shared<CProject>();
+	auto Result = DeserializeEntity(Object, *Project, {"title", "description", "priority", "tasks"});
 	if (!Result) return TError(Result.error());
 	if (Object.contains("tasks")) {
 		for (const auto& Item : Object.at("tasks")) {
 			auto Task = DeserializeTask(Item);
 			if (!Task) return TError(Task.error());
-			Project.AddTask(std::move(*Task));
+			Project->Tasks.push_back(std::move(*Task));
 		}
 	}
 	return Project;
@@ -162,7 +162,6 @@ TResult<void> CJSONWorkspaceSerializer::Serialize(const CWorkspace& Workspace, c
 TResult<void> CJSONWorkspaceSerializer::Deserialize(CWorkspace& Workspace, const char* Path)
 {
 	if (!Path || !*Path) return InvalidData("Missing workspace path");
-	std::vector<std::shared_ptr<CProject>> Projects;
 	try {
 		std::ifstream File(ApplicationPaths::FromUtf8(Path), std::ios::binary);
 		if (!File) return TError(SError{EErrorCode::Unknown, "Cannot open workspace file for reading"});
@@ -178,13 +177,19 @@ TResult<void> CJSONWorkspaceSerializer::Deserialize(CWorkspace& Workspace, const
 			return InvalidData("Unsupported workspace version");
 		}
 		if (!Document.contains("projects")) return InvalidData("Missing projects array");
+
+		// Imported siblings share the unassigned ID until confirmation. Core's Add methods require unique IDs.
+		std::vector<std::shared_ptr<CProject>> Projects;
+		Projects.reserve(Document.at("projects").size());
 		for (const auto& Item : Document.at("projects")) {
 			auto Project = DeserializeProject(Item);
 			if (!Project) return TError(Project.error());
-			auto Reuslt = Workspace.AddProject(std::move(*Project));
-			if (!Result) {
-				return Result;
-			}
+			Projects.push_back(std::move(*Project));
+		}
+
+		Workspace.Projects.insert(Workspace.Projects.end(), Projects.begin(), Projects.end());
+		for (const auto& Project : Projects) {
+			if (Workspace.OnProjectAdded) Workspace.OnProjectAdded(Project);
 		}
 	} catch (const json::exception& Error) {
 		return InvalidData(Error.what());
