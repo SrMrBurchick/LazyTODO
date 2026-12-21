@@ -18,6 +18,7 @@ using TWorkspaceViewModel = std::variant<
 
 struct SWorkspaceListEntry {
 	TWorkspaceViewModel ViewModel;
+	bool bStandalone = false;
 };
 
 struct SWorkspaceNavigationContext {

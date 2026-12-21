@@ -6,6 +6,8 @@
 #include "TUI/UI/PopUps/Views/MoveEntityConfirmationPopUpView.h"
 #include "ftxui/component/component.hpp"
 #include "ftxui/screen/terminal.hpp"
+#include "ftxui/screen/string.hpp"
+#include <algorithm>
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
 
 namespace {
@@ -116,7 +118,9 @@ ftxui::Element CWorkspaceScreen::OnRender()
 	}
 
 	const int TerminalWidth = Terminal::Size().dimx;
-	const int HomeWidth = TerminalWidth / 7;
+	// Allow for both borders, the selection marker and the icon without crowding Content.
+	const int SpacesWidth = string_width(CHomeSpace::GetRootLabel(EWorkspaceContentRoot::StandaloneTasks)) + 6;
+	const int HomeWidth = std::clamp(SpacesWidth, TerminalWidth / 7, TerminalWidth / 4);
 	const int InspectorWidth = TerminalWidth / 3;
 	const int ContentWidth = TerminalWidth - HomeWidth - InspectorWidth;
 

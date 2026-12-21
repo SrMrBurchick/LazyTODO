@@ -1,5 +1,5 @@
 #include "TUI/UI/Screens/Workspace/Spaces/HomeSpace.h"
-#include "TUI/UI/Style/Theme.h"
+#include "TUI/UI/Style/Icons.h"
 #include "ftxui/component/component.hpp"
 
 CHomeSpace::CHomeSpace()
@@ -12,7 +12,17 @@ CHomeSpace::CHomeSpace()
 	});
 	ListView->SetRenderer([](const auto& Item, const SViewState& State) {
 		using namespace ftxui;
-		auto Row = text(std::string(State.bSelected ? "> " : "  ") + GetRootLabel(Item.Data));
+		auto Icon = TUIIcons::Home;
+		auto IconColor = TUITheme::TEXT_PRIMARY;
+		if (Item.Data == EWorkspaceContentRoot::Projects) {
+			Icon = TUIIcons::Project;
+			IconColor = TUITheme::ACCENT_PRIMARY;
+		} else if (Item.Data == EWorkspaceContentRoot::StandaloneTasks) {
+			Icon = TUIIcons::StandaloneTask;
+			IconColor = TUITheme::STATUS_ACTIVE;
+		}
+		auto Row = hbox({text(State.bSelected ? "> " : "  "), TUIIcons::Column(Icon, IconColor),
+			text(GetRootLabel(Item.Data)) | xflex});
 		return TUITheme::ListRow(std::move(Row), State.bSelected, State.bFocused);
 	});
 	ListView->OnSelectionChanged = [this](const auto&) {

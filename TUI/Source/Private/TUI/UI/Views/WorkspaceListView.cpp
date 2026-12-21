@@ -1,5 +1,5 @@
 #include "TUI/UI/Views/WorkspaceListView.h"
-#include "TUI/UI/Style/Theme.h"
+#include "TUI/UI/Style/Icons.h"
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
 #include "ftxui/component/component.hpp"
 #include <algorithm>
@@ -53,10 +53,10 @@ void CWorkspaceListView::Refresh()
 	}
 
 	std::vector<TListItem<SWorkspaceListEntry>> Items;
-	auto Append = [&Items](const auto& Models) {
+	auto Append = [&Items](const auto& Models, bool bStandalone = false) {
 		for (const auto& Model : Models) {
 			if (Model) {
-				Items.push_back({{std::weak_ptr(Model)}});
+				Items.push_back({{std::weak_ptr(Model), bStandalone}});
 			}
 		}
 	};
@@ -84,7 +84,7 @@ void CWorkspaceListView::Refresh()
 		Append(Workspace->Projects);
 	}
 	if (ContentRoot != EWorkspaceContentRoot::Projects) {
-		Append(Workspace->StandaloneTasks);
+		Append(Workspace->StandaloneTasks, true);
 	}
 	ListView->SetItems(std::move(Items));
 }
@@ -252,40 +252,43 @@ ftxui::Element CWorkspaceListView::RenderItem(const TListItem<SWorkspaceListEntr
 {
 	using namespace ftxui;
 
-	auto Label = std::visit([](const auto& WeakModel) -> Element {
+	auto Label = std::visit([&Item](const auto& WeakModel) -> Element {
 		const auto Model = WeakModel.lock();
-		if (!Model) {
+		if (!Model || !Model->HasSource()) {
 			return TUITheme::Muted(text("<unavailable>"));
 		}
 		using TModel = typename decltype(Model)::element_type;
+		auto Title = text(Model->Title.GetData()) | xflex;
 		if constexpr (std::is_same_v<TModel, CProjectViewModel>) {
-			return TUITheme::Title(text("[Project] " + Model->Title.GetData()));
+			return hbox({TUIIcons::Column(TUIIcons::Project, TUITheme::ACCENT_PRIMARY), TUITheme::Title(std::move(Title))});
 		} else {
-			const auto Type = std::is_same_v<TModel, CTaskViewModel> ? "[Task] " : "[SubTask] ";
-			auto Title = text(Model->Title.GetData());
-			if (!Model->HasSource()) {
-				return hbox({text(Type), Title});
-			}
-
-			const char* Mark = "☐ ";
+			const auto Icon = std::is_same_v<TModel, CSubTaskViewModel> ? TUIIcons::SubTask
+				: Item.Data.bStandalone ? TUIIcons::StandaloneTask : TUIIcons::Task;
+			const auto IconColor = Item.Data.bStandalone ? TUITheme::STATUS_ACTIVE : TUITheme::TEXT_PRIMARY;
+			const char* Status = "☐ TODO";
 			auto MarkColor = TUITheme::TODO_MARK_FG_COLOR;
 			switch (Model->State.GetData()) {
 			case EEntityState::InProgress:
-				Mark = "◐ ";
+				Status = "◐ In Progress";
 				MarkColor = TUITheme::IN_PROGRESS_MARK_FG_COLOR;
 				break;
 			case EEntityState::Completed:
-				Mark = "✓ ";
+				Status = "✓ Completed";
 				MarkColor = TUITheme::COMPLETED_MARK_FG_COLOR;
-				Title = Title | color(TUITheme::COMPLETED_TEXT_FG_COLOR);
+				Title = std::move(Title) | color(TUITheme::COMPLETED_TEXT_FG_COLOR);
 				break;
 			case EEntityState::TODO:
 				break;
 			}
-			return hbox({text(Type), text(Mark) | color(MarkColor), Title});
+			const bool bHigh = Model->Priority.GetData() == EPriority::High;
+			return hbox({
+				TUIIcons::Column(Icon, IconColor), std::move(Title), text(" "),
+				TUIIcons::Column(bHigh ? TUIIcons::HighPriority : "", TUITheme::HIGH_PRIORITY_COLOR),
+				text(Status) | color(MarkColor) | size(WIDTH, EQUAL, 13)
+			});
 		}
 	}, Item.Data.ViewModel);
 
-	auto Row = hbox({text(State.bSelected ? "> " : "  "), std::move(Label)});
+	auto Row = hbox({text(State.bSelected ? "> " : "  "), std::move(Label) | xflex});
 	return TUITheme::ListRow(std::move(Row), State.bSelected, State.bFocused);
 }

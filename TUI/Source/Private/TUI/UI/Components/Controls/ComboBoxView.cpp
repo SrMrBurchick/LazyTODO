@@ -190,8 +190,11 @@ private:
 			}
 			return hbox({std::move(Value), text(Params.bCompact ? (Entry.state ? " ▴ " : " ▾ ") : (Entry.state ? " ▲ " : " ▼ "))});
 		};
-		Options.radiobox.transform = [](const EntryState& Entry) {
+		Options.radiobox.transform = [this](const EntryState& Entry) {
 			auto Row = text((Entry.state ? " > " : "   ") + Entry.label);
+			if (Params.bColorDropdownItems && Entry.index >= 0 && static_cast<std::size_t>(Entry.index) < Params.ItemColors.size()) {
+				Row = std::move(Row) | color(Params.ItemColors[Entry.index]);
+			}
 			return TUITheme::ListRow(std::move(Row), Entry.active || Entry.state, Entry.active);
 		};
 		Options.transform = [this](bool bExpanded, Element Header, Element Entries) -> Element {

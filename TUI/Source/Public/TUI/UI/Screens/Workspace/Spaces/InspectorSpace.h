@@ -68,6 +68,7 @@ private:
 	CTextInputView TitleInput;
 	CTextInputView DescriptionInput;
 	CComboBoxView StateInput;
+	CComboBoxView PriorityInput;
 	CComboBoxView ProjectInput;
 	CComboBoxView ParentTaskInput;
 };

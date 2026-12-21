@@ -116,6 +116,16 @@ CInspectorSpace::CInspectorSpace()
 			  }
 		  }
 	  }, .bCompact = true, .ItemColors = {TUITheme::STATUS_TODO, TUITheme::STATUS_ACTIVE, TUITheme::STATUS_COMPLETED}}),
+	  PriorityInput({.Label = "Priority:", .Items = {"Normal", "High"}, .LabelWidth = InspectorLabelWidth, .OnSelectionChanged = [this](int Index) {
+		  if (auto Model = Item.lock(); !bRefreshing && Model && Model->HasSource() && !HasType(EEntityType::Project)) {
+			  const auto Priority = static_cast<EPriority>(Index);
+			  if (Model->Priority.GetData() == Priority) return;
+			  Model->Priority.SetData(Priority);
+			  if (Model->bIsDirty.GetData() && OnContentChanged) {
+				  OnContentChanged();
+			  }
+		  }
+	  }, .bCompact = true, .ItemColors = {TUITheme::TEXT_PRIMARY, TUITheme::HIGH_PRIORITY_COLOR}, .bColorDropdownItems = true}),
 	  ProjectInput({.Label = "Project:", .LabelWidth = InspectorLabelWidth, .OnSelectionChanged = [this](int) {
 		  if (!bRefreshing) {
 			  if (HasType(EEntityType::Task)) {
@@ -133,6 +143,7 @@ CInspectorSpace::CInspectorSpace()
 	Add(ftxui::Container::Vertical({
 		TitleInput.GetComponent(),
 		ftxui::Maybe(StateInput.GetComponent(), [this] { return !HasType(EEntityType::Project); }),
+		ftxui::Maybe(PriorityInput.GetComponent(), [this] { return !HasType(EEntityType::Project); }),
 		ftxui::Maybe(ProjectInput.GetComponent(), [this] { return !HasType(EEntityType::Project); }),
 		ftxui::Maybe(ParentTaskInput.GetComponent(), [this] { return HasType(EEntityType::SubTask); }),
 		DescriptionInput.GetComponent()
@@ -187,6 +198,7 @@ void CInspectorSpace::Refresh()
 		DescriptionInput.SetValue(Model->Description.GetData());
 		if (!HasType(EEntityType::Project)) {
 			StateInput.SetSelectedIndex(static_cast<int>(Model->State.GetData()));
+			PriorityInput.SetSelectedIndex(static_cast<int>(Model->Priority.GetData()));
 		}
 		RestoreRelationships();
 		bRefreshing = false;
@@ -337,11 +349,13 @@ ftxui::Element CInspectorSpace::RenderBody()
 	};
 	if (Model->GetType() != EEntityType::Project) {
 		Rows.push_back(StateInput.GetComponent()->Render());
+		Rows.push_back(PriorityInput.GetComponent()->Render());
 		Rows.push_back(ProjectInput.GetComponent()->Render());
 		if (Model->GetType() == EEntityType::SubTask) {
 			Rows.push_back(ParentTaskInput.GetComponent()->Render());
 		}
 	}
+	const int PropertyRows = static_cast<int>(Rows.size()) - 1; // Exclude the breadcrumb.
 	Rows.push_back(separator() | color(TUITheme::BORDER_DIM));
 	Rows.push_back(DescriptionInput.GetComponent()->Render());
 	const bool bShowMetrics = Model->GetType() == EEntityType::Project || Model->GetType() == EEntityType::Task;
@@ -351,7 +365,6 @@ ftxui::Element CInspectorSpace::RenderBody()
 		Rows.push_back(separator() | color(TUITheme::BORDER_DIM));
 		Rows.push_back(Overview);
 	}
-	const int PropertyRows = HasType(EEntityType::Project) ? 1 : HasType(EEntityType::SubTask) ? 4 : 3;
 	// Breadcrumb, properties, separator, bordered editor label/text row, and optional Overview.
 	const int MinimumHeight = 1 + PropertyRows + 1 + 4;
 	auto Viewport = std::make_shared<Box>();
