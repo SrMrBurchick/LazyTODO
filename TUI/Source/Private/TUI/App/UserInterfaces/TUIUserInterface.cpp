@@ -164,6 +164,10 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 	MainMenu->RefreshItems(Config.LastActiveConnection.IsValid());
 	auto Workspace = ftxui::Make<CWorkspaceScreen>();
 	auto Overview = ftxui::Make<COverviewScreen>();
+	const auto OpenOverview = [&] {
+		Overview->RefreshScheduledContent();
+		ActiveScreen = OverviewScreen;
+	};
 	const auto OpenMainMenu = [&] {
 		MainMenu->RefreshItems(Config.LastActiveConnection.IsValid());
 		ActiveScreen = MainMenuScreen;
@@ -226,7 +230,7 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 		}
 	};
 
-	OnConnectionSelected = [NotificationViewPtr, &ActiveScreen, &Workspace, &bWorkspaceLoaded, ContextRef](const SConnection& Connection) {
+	OnConnectionSelected = [NotificationViewPtr, &OpenOverview, &Workspace, &bWorkspaceLoaded, ContextRef](const SConnection& Connection) {
 		bWorkspaceLoaded = false;
 		auto Result = ContextRef.Application.Connect(Connection);
 		if (!Result) {
@@ -244,7 +248,7 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 		
 		Workspace->Refresh();
 		bWorkspaceLoaded = true;
-		ActiveScreen = OverviewScreen;
+		OpenOverview();
 		ContextRef.Application.Save();
 	};
 
@@ -384,7 +388,7 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 		switch (Action) {
 		case EMainMenuAction::Continue:
 			if (bWorkspaceLoaded) {
-				ActiveScreen = OverviewScreen;
+				OpenOverview();
 			} else if (Config.LastActiveConnection.IsValid() && OnConnectionSelected) {
 				OnConnectionSelected(Config.LastActiveConnection);
 			}
@@ -472,7 +476,7 @@ void CTUIUserInterface::Run(const SApplicationParams&)
 			return true;
 		}
 		if (ActiveScreen == WorkspaceScreen && Input == ftxui::Event::Escape) {
-			ActiveScreen = OverviewScreen;
+			OpenOverview();
 			return true;
 		}
 		if (ActiveScreen == OverviewScreen && Input == ftxui::Event::Escape) {

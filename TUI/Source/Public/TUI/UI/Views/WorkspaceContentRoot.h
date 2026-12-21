@@ -3,5 +3,6 @@
 enum class EWorkspaceContentRoot {
 	Home,
 	Projects,
-	StandaloneTasks
+	StandaloneTasks,
+	Scheduled
 };

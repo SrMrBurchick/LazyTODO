@@ -40,7 +40,7 @@ void CWorkspaceListView::UnbindFromSource()
 void CWorkspaceListView::SetRoot(EWorkspaceContentRoot Root)
 {
 	ContentRoot = Root;
-	CurrentTarget = std::monostate{};
+	SetCurrentTarget(std::monostate{});
 	NavigationStack.clear();
 	ListView->SetItems({});
 	Refresh();
@@ -48,7 +48,7 @@ void CWorkspaceListView::SetRoot(EWorkspaceContentRoot Root)
 
 void CWorkspaceListView::Refresh()
 {
-	if (!Workspace) {
+	if (!Workspace || ContentRoot == EWorkspaceContentRoot::Scheduled) {
 		return;
 	}
 

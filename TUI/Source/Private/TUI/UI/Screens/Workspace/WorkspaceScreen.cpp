@@ -98,6 +98,10 @@ void CWorkspaceScreen::UpdateInspector()
 	const std::string Root = Home->GetRootLabel(Home->GetSelectedRoot());
 	const auto Scope = Content->GetScopePath();
 	TopPanel.SetPath(Scope.empty() ? Root : Root + " > " + Scope);
+	if (Content->IsScheduled()) {
+		Inspector->SetScheduledItem(Content->GetScheduledItem());
+		return;
+	}
 	const auto* Selected = Content->GetSelectedItem();
 	Inspector->SetItem(Selected, Scope.empty() ? Root : Root + " / " + Scope,
 		Workspace && Selected ? BuildInspectorRelationships(*Workspace, Content->GetNavigationContext())
@@ -110,9 +114,9 @@ ftxui::Element CWorkspaceScreen::OnRender()
 
 	const char* Navigation = "";
 	if (ActiveSpace == EWorkspaceSpace::Home) {
-		Navigation = "j/k choose category   ";
+		Navigation = Content->IsScheduled() ? "j/k category  [ ] tabs in Content  " : "j/k choose category   ";
 	} else if (ActiveSpace == EWorkspaceSpace::Content) {
-		Navigation = "j/k move  Enter/l open  h back  d delete  ";
+		Navigation = Content->IsScheduled() ? "[ ] tabs  j/k move  " : "j/k move  Enter/l open  h back  d delete  ";
 	} else if (ActiveSpace == EWorkspaceSpace::Inspector) {
 		Navigation = "↑/↓ fields   ";
 	}
@@ -131,7 +135,9 @@ ftxui::Element CWorkspaceScreen::OnRender()
 			Content->Render() | size(WIDTH, EQUAL, ContentWidth),
 			Inspector->Render() | size(WIDTH, EQUAL, InspectorWidth)
 		}) | flex,
-		BottomPanel.Render(Navigation)
+		Content->IsScheduled()
+			? BottomPanel.Render(Navigation, "Tab switch  Ctrl+S Save  Esc overview  q quit")
+			: BottomPanel.Render(Navigation)
 	}) | bgcolor(TUITheme::APP_BG) | color(TUITheme::TEXT_PRIMARY);
 }
 
@@ -161,6 +167,9 @@ bool CWorkspaceScreen::OnEvent(ftxui::Event Input)
 	}
 	if (Input == Event::CtrlO && OnImportProjectsRequested) {
 		OnImportProjectsRequested();
+		return true;
+	}
+	if (Content->IsScheduled() && (Input == Event::Character('n') || Input == Event::CtrlN || Input == Event::Character('d'))) {
 		return true;
 	}
 	if (Input == Event::CtrlN && OnCreateEntityRequested) {

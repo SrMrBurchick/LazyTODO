@@ -43,6 +43,8 @@ inline const auto& TITLE_FG_COLOR = TEXT_PRIMARY;
 inline const auto& DESCRIPTION_FG_COLOR = TEXT_MUTED;
 inline const auto& COMPLETED_TEXT_FG_COLOR = TEXT_SECONDARY;
 
+inline const auto& PERIODIC_COLOR = ACCENT_PRIMARY;
+inline const auto& DELAYED_COLOR = STATUS_ACTIVE;
 inline const auto& HIGH_PRIORITY_COLOR = STATUS_ERROR;
 inline const auto& TODO_MARK_FG_COLOR = STATUS_TODO;
 inline const auto& COMPLETED_MARK_FG_COLOR = STATUS_COMPLETED;

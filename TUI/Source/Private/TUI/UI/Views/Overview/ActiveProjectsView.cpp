@@ -1,7 +1,7 @@
 #include "TUI/UI/Views/Overview/ActiveProjectsView.h"
 #include "Core/UI/ViewModel/Domain/WorkspaceViewModel.h"
 #include "TUI/UI/Components/MetricProgress.h"
-#include "TUI/UI/Style/Theme.h"
+#include "TUI/UI/Style/Icons.h"
 #include "ftxui/component/component.hpp"
 CActiveProjectsView::CActiveProjectsView() : List(ftxui::Make<TListView<std::pair<std::string, SEntityMetrics>>>())
 {
@@ -9,7 +9,7 @@ CActiveProjectsView::CActiveProjectsView() : List(ftxui::Make<TListView<std::pai
 	List->SetRenderer([](const auto& Item, const SViewState& State) {
 		const auto& [Title, Metrics] = Item.Data;
 		auto Row =
-			hbox({text(Title) | xflex, text(" "), RenderMetricProgress(Metrics) | size(WIDTH, EQUAL, 12) | xflex_shrink,
+			hbox({TUIIcons::Column(TUIIcons::Project, TUITheme::ACCENT_PRIMARY), text(Title) | xflex, text(" "), RenderMetricProgress(Metrics) | size(WIDTH, EQUAL, 12) | xflex_shrink,
 				text(" "), text(FormatMetricPercentage(Metrics.GetCompletedPercentage())) | align_right | size(WIDTH, EQUAL, 6)});
 		return TUITheme::ListRow(std::move(Row), State.bSelected, State.bFocused);
 	});

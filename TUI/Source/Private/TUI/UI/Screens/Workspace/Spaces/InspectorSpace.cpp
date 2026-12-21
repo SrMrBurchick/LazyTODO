@@ -126,6 +126,7 @@ CInspectorSpace::CInspectorSpace()
 			  }
 		  }
 	  }, .bCompact = true, .ItemColors = {TUITheme::TEXT_PRIMARY, TUITheme::HIGH_PRIORITY_COLOR}, .bColorDropdownItems = true}),
+	  PolicyInput({.Label = "Policy:", .LabelWidth = InspectorLabelWidth, .bEnabled = false, .bCompact = true}),
 	  ProjectInput({.Label = "Project:", .LabelWidth = InspectorLabelWidth, .OnSelectionChanged = [this](int) {
 		  if (!bRefreshing) {
 			  if (HasType(EEntityType::Task)) {
@@ -144,14 +145,30 @@ CInspectorSpace::CInspectorSpace()
 		TitleInput.GetComponent(),
 		ftxui::Maybe(StateInput.GetComponent(), [this] { return !HasType(EEntityType::Project); }),
 		ftxui::Maybe(PriorityInput.GetComponent(), [this] { return !HasType(EEntityType::Project); }),
-		ftxui::Maybe(ProjectInput.GetComponent(), [this] { return !HasType(EEntityType::Project); }),
+		ftxui::Maybe(ProjectInput.GetComponent(), [this] { return HasType(EEntityType::Task) || HasType(EEntityType::SubTask); }),
 		ftxui::Maybe(ParentTaskInput.GetComponent(), [this] { return HasType(EEntityType::SubTask); }),
 		DescriptionInput.GetComponent()
 	}, &FocusedField));
 }
 
+void CInspectorSpace::SetScheduledItem(const SScheduledTaskListEntry* Entry)
+{
+	const auto Model = Entry ? Entry->ViewModel.lock() : nullptr;
+	if (!Model || !Model->HasSource()) {
+		SetItem(nullptr, {});
+		return;
+	}
+	if (Model != Item.lock()) FocusedField = 0;
+	ScheduledItem = *Entry;
+	Item = Model;
+	Path.clear();
+	Relationships = {};
+	Refresh();
+}
+
 void CInspectorSpace::SetItem(const SWorkspaceListEntry* Entry, std::string NewPath, SInspectorRelationshipData Data)
 {
+	ScheduledItem.reset();
 	auto Model = Entry ? std::visit([](const auto& Weak) -> std::shared_ptr<CEntityViewModel> {
 		return Weak.lock();
 	}, Entry->ViewModel) : nullptr;
@@ -200,7 +217,16 @@ void CInspectorSpace::Refresh()
 			StateInput.SetSelectedIndex(static_cast<int>(Model->State.GetData()));
 			PriorityInput.SetSelectedIndex(static_cast<int>(Model->Priority.GetData()));
 		}
-		RestoreRelationships();
+		if (ScheduledItem) {
+			// No writable policy property is available in Core yet.
+			if (ScheduledItem->Policy) {
+				PolicyInput.SetItems({"Skip", "Wait"}, static_cast<int>(ScheduledItem->Policy()));
+			} else {
+				PolicyInput.SetItems({"Unavailable"});
+			}
+		} else {
+			RestoreRelationships();
+		}
 		bRefreshing = false;
 	}
 }
@@ -314,12 +340,15 @@ ftxui::Element CInspectorSpace::OnRender()
 	if (bFocused) {
 		Title = std::move(Title) | bold;
 	}
-	const char* Type = "";
+	std::string Type;
 	if (const auto Model = Item.lock(); Model && Model->HasSource()) {
 		switch (Model->GetType()) {
 		case EEntityType::Project: Type = "Project"; break;
 		case EEntityType::Task: Type = "Task"; break;
 		case EEntityType::SubTask: Type = "SubTask"; break;
+		case EEntityType::Scheduled:
+			if (ScheduledItem) Type = ScheduledItem->TypeLabel();
+			break;
 		default: break;
 		}
 	}
@@ -343,30 +372,31 @@ ftxui::Element CInspectorSpace::RenderBody()
 	const auto Breadcrumb = HasType(EEntityType::Project)
 		? (Path.empty() ? std::string{} : Path + " / ") + (Title.empty() ? "Unnamed entity" : Title)
 		: Path;
-	Elements Rows{
-		TUITheme::Muted(text(Breadcrumb)) | xflex,
-		TitleInput.GetComponent()->Render()
-	};
+	Elements Rows;
+	if (!ScheduledItem) Rows.push_back(TUITheme::Muted(text(Breadcrumb)) | xflex);
+	Rows.push_back(TitleInput.GetComponent()->Render());
 	if (Model->GetType() != EEntityType::Project) {
 		Rows.push_back(StateInput.GetComponent()->Render());
 		Rows.push_back(PriorityInput.GetComponent()->Render());
-		Rows.push_back(ProjectInput.GetComponent()->Render());
+		Rows.push_back(ScheduledItem ? PolicyInput.GetComponent()->Render() : ProjectInput.GetComponent()->Render());
 		if (Model->GetType() == EEntityType::SubTask) {
 			Rows.push_back(ParentTaskInput.GetComponent()->Render());
 		}
 	}
-	const int PropertyRows = static_cast<int>(Rows.size()) - 1; // Exclude the breadcrumb.
+	const int HeaderRows = static_cast<int>(Rows.size());
 	Rows.push_back(separator() | color(TUITheme::BORDER_DIM));
 	Rows.push_back(DescriptionInput.GetComponent()->Render());
 	const bool bShowMetrics = Model->GetType() == EEntityType::Project || Model->GetType() == EEntityType::Task;
 	Element Overview;
-	if (bShowMetrics) {
-		Overview = RenderMetrics(Model->GetMetrics());
+	if (bShowMetrics || ScheduledItem) {
+		Overview = ScheduledItem
+			? std::visit([](const auto& View) { return View.Render(); }, ScheduledItem->Inspector)
+			: RenderMetrics(Model->GetMetrics());
 		Rows.push_back(separator() | color(TUITheme::BORDER_DIM));
 		Rows.push_back(Overview);
 	}
 	// Breadcrumb, properties, separator, bordered editor label/text row, and optional Overview.
-	const int MinimumHeight = 1 + PropertyRows + 1 + 4;
+	const int MinimumHeight = HeaderRows + 1 + 4;
 	auto Viewport = std::make_shared<Box>();
 	return std::make_shared<CInspectorBodyLayout>(vbox(std::move(Rows)), MinimumHeight, Viewport, Overview)
 		| vscroll_indicator | yframe | reflect(*Viewport) | yflex_shrink | xflex;

@@ -9,8 +9,17 @@
 #include "ftxui/component/component.hpp"
 #include "ftxui/dom/node.hpp"
 #include <algorithm>
+#include <ctime>
 
 namespace {
+std::chrono::year_month_day LocalDate()
+{
+	using namespace std::chrono;
+	const auto Now = std::time(nullptr);
+	const auto Local = *std::localtime(&Now);
+	return year{Local.tm_year + 1900} / (Local.tm_mon + 1) / Local.tm_mday;
+}
+
 // Workspace dimensions, rather than child content, bound every Overview section.
 class COverviewLayout : public ftxui::Node {
 public:
@@ -55,10 +64,21 @@ COverviewScreen::COverviewScreen()
 	  Agenda(ftxui::Make<CTodayAgendaView>()), Projects(ftxui::Make<CActiveProjectsView>()),
 	  Calendar(ftxui::Make<CMiniCalendarView>()), Upcoming(ftxui::Make<CUpcomingEventsView>())
 {
-	Add(ftxui::Container::Horizontal({Navigation, Projects}));
+	Add(ftxui::Container::Horizontal({Navigation, Projects, Agenda, Calendar, Upcoming}));
+	Calendar->OnDateSelected = [this](auto Date) { SelectDate(Date); };
+	Upcoming->OnDateSelected = [this](auto Date) {
+		SelectDate(Date);
+		Calendar->TakeFocus();
+	};
+	Agenda->OnOpen = [this](const SScheduledOccurrence& Occurrence) { OpenScheduledTask(Occurrence); };
+	Agenda->OnComplete = [this](const SScheduledOccurrence& Occurrence) {
+		if (CompleteScheduledTask(Occurrence)) RefreshScheduledContent();
+	};
 	Navigation->OnNavigate = [this](EOverviewDestination Destination) {
 		if (Destination == EOverviewDestination::Workspace && OnWorkspaceRequested)
 			OnWorkspaceRequested();
+		else if (Destination == EOverviewDestination::Calendar)
+			Calendar->TakeFocus();
 		else if (Destination == EOverviewDestination::MainMenu && OnMainMenuRequested)
 			OnMainMenuRequested();
 	};
@@ -68,6 +88,78 @@ void COverviewScreen::BindToSource(CWorkspaceViewModel* Source, CSavingComponent
 {
 	TopPanel.BindToSource(Source, SavingSource);
 	Projects->BindToSource(Source);
+	RefreshScheduledContent();
+}
+
+TScheduledOccurrences COverviewScreen::GetScheduledTasksForDate(std::chrono::year_month_day Date) const
+{
+	// TODO: Request Core occurrences for this local date in display order.
+	return {};
+}
+
+TScheduledOccurrences COverviewScreen::GetScheduledTasksForRange(std::chrono::year_month_day StartDate,
+	std::chrono::year_month_day EndDate) const
+{
+	// TODO: Request Core occurrences for the inclusive local date range, preserving repeated tasks.
+	return {};
+}
+
+TScheduledOccurrences COverviewScreen::GetOverdueTasks() const
+{
+	// TODO: Request active overdue occurrences as determined by Core.
+	return {};
+}
+
+TResult<void> COverviewScreen::CompleteScheduledTask(const SScheduledOccurrence& Occurrence)
+{
+	// TODO: Ask Core to complete only this occurrence and return its result.
+	return TError(SError{EErrorCode::Unknown, "Scheduled occurrence completion is unavailable."});
+}
+
+void COverviewScreen::OpenScheduledTask(const SScheduledOccurrence& Occurrence)
+{
+	// TODO: Route through CTUIUserInterface when Workspace can select a scheduled task by ViewModel.
+}
+
+void COverviewScreen::RefreshCalendarIndicators()
+{
+	using namespace std::chrono;
+	const auto Month = SelectedDate.year() / SelectedDate.month();
+	Calendar->SetIndicators(GetScheduledTasksForRange(Month / 1, Month / last));
+}
+
+void COverviewScreen::RefreshScheduledContent()
+{
+	using namespace std::chrono;
+	const bool bFollowToday = !SelectedDate.ok() || SelectedDate == Today;
+	Today = LocalDate();
+	if (bFollowToday) SelectedDate = Today;
+
+	auto Daily = GetScheduledTasksForDate(Today);
+	auto NextWeek = GetScheduledTasksForRange(sys_days{Today} + days{1}, sys_days{Today} + days{7});
+	Summary->SetSummary(Today, Daily.size(), GetOverdueTasks().size(), NextWeek.size());
+	Upcoming->SetOccurrences(std::move(NextWeek));
+	Agenda->SetOccurrences(SelectedDate, SelectedDate == Today,
+		SelectedDate == Today ? std::move(Daily) : GetScheduledTasksForDate(SelectedDate));
+	Calendar->SetDate(SelectedDate, Today);
+	RefreshCalendarIndicators();
+}
+
+void COverviewScreen::SelectDate(std::chrono::year_month_day Date)
+{
+	if (!Date.ok()) return;
+	const bool bMonthChanged = Date.year() != SelectedDate.year() || Date.month() != SelectedDate.month();
+	SelectedDate = Date;
+	Calendar->SetDate(Date, Today);
+	Agenda->SetOccurrences(Date, Date == Today, GetScheduledTasksForDate(Date));
+	if (bMonthChanged) RefreshCalendarIndicators();
+}
+
+bool COverviewScreen::OnEvent(ftxui::Event Input)
+{
+	if (!Focused()) return false;
+	if (LocalDate() != Today) RefreshScheduledContent();
+	return ComponentBase::OnEvent(Input);
 }
 
 ftxui::Element COverviewScreen::OnRender()
@@ -75,7 +167,11 @@ ftxui::Element COverviewScreen::OnRender()
 	using namespace ftxui;
 	auto Content = std::make_shared<COverviewLayout>(Elements{Navigation->Render(), Summary->Render(), Agenda->Render(),
 		Projects->Render(), Calendar->Render(), Upcoming->Render()});
-	const char* NavigationHints = Navigation->Focused() ? "j/k navigate  Enter open  " : "j/k scroll  ";
+	const char* NavigationHints = "j/k scroll  ";
+	if (Navigation->Focused()) NavigationHints = "j/k navigate  Enter open  ";
+	else if (Calendar->Focused()) NavigationHints = "h/l day  j/k week  [ ] month  t today  ";
+	else if (Agenda->Focused()) NavigationHints = "j/k move  Enter open  Space complete  ";
+	else if (Upcoming->Focused()) NavigationHints = "j/k move  Enter show date  ";
 	return vbox({TopPanel.Render(), std::move(Content) | flex,
 			   BottomPanel.Render(NavigationHints, "Tab switch  Esc menu  Ctrl+S Save  q quit")}) |
 		   bgcolor(TUITheme::APP_BG) | color(TUITheme::TEXT_PRIMARY);

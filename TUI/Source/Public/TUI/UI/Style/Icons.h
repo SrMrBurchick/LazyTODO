@@ -12,6 +12,7 @@ inline constexpr auto SubTask = "▫";
 inline constexpr auto Scheduled = "◴";
 inline constexpr auto PeriodicTask = "↻";
 inline constexpr auto DelayedTask = "◷";
+inline constexpr auto Occurrence = "•";
 inline constexpr auto HighPriority = "↑";
 
 inline ftxui::Element Column(const char* Icon, ftxui::Color Color = TUITheme::TEXT_PRIMARY)

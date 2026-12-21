@@ -8,7 +8,8 @@ CHomeSpace::CHomeSpace()
 	ListView->SetItems({
 		{EWorkspaceContentRoot::Home},
 		{EWorkspaceContentRoot::Projects},
-		{EWorkspaceContentRoot::StandaloneTasks}
+		{EWorkspaceContentRoot::StandaloneTasks},
+		{EWorkspaceContentRoot::Scheduled}
 	});
 	ListView->SetRenderer([](const auto& Item, const SViewState& State) {
 		using namespace ftxui;
@@ -20,6 +21,9 @@ CHomeSpace::CHomeSpace()
 		} else if (Item.Data == EWorkspaceContentRoot::StandaloneTasks) {
 			Icon = TUIIcons::StandaloneTask;
 			IconColor = TUITheme::STATUS_ACTIVE;
+		} else if (Item.Data == EWorkspaceContentRoot::Scheduled) {
+			Icon = TUIIcons::Scheduled;
+			IconColor = TUITheme::ACCENT_PRIMARY;
 		}
 		auto Row = hbox({text(State.bSelected ? "> " : "  "), TUIIcons::Column(Icon, IconColor),
 			text(GetRootLabel(Item.Data)) | xflex});
@@ -49,6 +53,8 @@ const char* CHomeSpace::GetRootLabel(EWorkspaceContentRoot Root)
 		return "Projects";
 	case EWorkspaceContentRoot::StandaloneTasks:
 		return "StandaloneTasks";
+	case EWorkspaceContentRoot::Scheduled:
+		return "Scheduled";
 	default:
 		return "Home";
 	}

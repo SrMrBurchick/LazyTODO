@@ -5,6 +5,7 @@
 #include "TUI/UI/Components/Controls/TextInputView.h"
 #include "TUI/UI/Screens/Workspace/Spaces/ISpace.h"
 #include "TUI/UI/Views/WorkspaceListView.h"
+#include "TUI/UI/Views/ScheduledTasksView.h"
 
 class CEntityViewModel;
 enum class EEntityType;
@@ -36,6 +37,7 @@ public:
 	using FOnContentChangedDelegate = std::function<void()>;
 public:
 	CInspectorSpace();
+	void SetScheduledItem(const SScheduledTaskListEntry* Entry);
 	void SetItem(const SWorkspaceListEntry* Entry, std::string Path, SInspectorRelationshipData Relationships = {});
 	std::optional<int> GetSelectedProjectId() const;
 	std::optional<int> GetSelectedParentTaskId() const;
@@ -60,6 +62,7 @@ private:
 	std::string TaskPath(int TaskId) const;
 
 	std::weak_ptr<CEntityViewModel> Item;
+	std::optional<SScheduledTaskListEntry> ScheduledItem;
 	std::string Path;
 	SInspectorRelationshipData Relationships;
 	std::vector<int> ParentTaskIds;
@@ -69,6 +72,7 @@ private:
 	CTextInputView DescriptionInput;
 	CComboBoxView StateInput;
 	CComboBoxView PriorityInput;
+	CComboBoxView PolicyInput;
 	CComboBoxView ProjectInput;
 	CComboBoxView ParentTaskInput;
 };

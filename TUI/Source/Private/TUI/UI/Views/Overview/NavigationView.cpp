@@ -3,7 +3,7 @@
 #include "ftxui/component/component.hpp"
 CNavigationView::CNavigationView() : List(ftxui::Make<TListView<EOverviewDestination>>())
 {
-	List->SetItems({{EOverviewDestination::Workspace}, {EOverviewDestination::Calendar, false}, {EOverviewDestination::MainMenu}});
+	List->SetItems({{EOverviewDestination::Workspace}, {EOverviewDestination::Calendar}, {EOverviewDestination::MainMenu}});
 	List->SetRenderer([](const auto& Item, const SViewState& State) {
 		const char* Label = "";
 		switch (Item.Data) {
